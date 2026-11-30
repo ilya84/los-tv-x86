@@ -1,0 +1,51 @@
+# Upstream Ananda-Aropa rootfs base package list.
+# Source: https://github.com/Ananda-Aropa/aaropa_rootfs_base
+#         packages/pkglist.cfg @ 4b0a9356f2c5cbae1ddf8ee00e3fa6d1a5500958
+# Kept verbatim (minus comments) so `diff` against upstream stays trivial.
+sysvinit-core
+orphan-sysvinit-scripts
+procps
+acpid
+bash
+busybox
+qt6-gtk-platformtheme
+xserver-xorg-core
+xserver-xorg-input-all
+xserver-xorg-video-all
+xserver-xorg-video-intel
+xserver-xorg-video-qxl
+xinit
+grub-common
+grub2-common
+grub-pc-bin
+grub-efi-ia32-bin
+grub-efi-amd64-bin
+refind
+refind-drivers-extra
+e2fsprogs
+exfatprogs
+dosfstools
+f2fs-tools
+btrfs-progs
+efibootmgr
+rsync
+pciutils
+usbutils
+gparted
+gsmartcontrol
+jwm
+qterminal
+pcmanfm-qt
+l3afpad
+aaropa-calamares
+nano
+htop
+fastfetch
+gxmessage
+consolekit
+ntfs-3g
+gpicview
+lxrandr
+xorriso
+mtools
+busybox-aaropa

@@ -1,0 +1,27 @@
+#!/bin/sh
+# Открыть ssh-доступ к live-установщику.
+#
+# По умолчанию root и пользователь los заперты (нет пароля) — ssh/sftp/scp
+# не пускают.  Задайте пароль и при необходимости включите root-вход:
+#
+#   passwd root          # root (после этого scp/sftp/ssh как root работают)
+#   passwd los           # обычный пользователь, он в группе sudo
+#   los-tv-ssh-enable    # на всякий случай: PermitRootLogin yes + рестарт ssh
+#
+# Пароли в образ не зашиваются.
+set -eu
+
+CONF=/etc/ssh/sshd_config.d/10-los-tv.conf
+[ -f "$CONF" ] || CONF=/etc/ssh/sshd_config
+
+sed -i -E 's/^#?PermitRootLogin[[:space:]].*/PermitRootLogin yes/' "$CONF" 2>/dev/null || true
+grep -q '^PermitRootLogin' "$CONF" 2>/dev/null || echo 'PermitRootLogin yes' >>"$CONF"
+
+if command -v service >/dev/null 2>&1; then
+    service ssh restart || true
+else
+    /etc/init.d/ssh restart || true
+fi
+
+echo "ssh включён. Пароли: passwd root | passwd los"
+echo "Проверка: ssh root@<ip> ; sftp root@<ip> ; scp file root@<ip>:/tmp/"

@@ -1,0 +1,20 @@
+# los-tv live installer — подсказки на консоли/TTY
+#
+# Сеть: AX88179 (USB-ETH) поднимается автоматически через NetworkManager/DHCP.
+# Проверить адрес:  ip -4 addr show
+#
+# SSH/SFTP/SCP по умолчанию ЗАКРЫТЫ: root и los заперты (нет пароля).
+# Включить (на этой консоли):
+#     passwd root      # root-доступ
+#     passwd los       # обычный пользователь (в группе sudo)
+#     los-tv-ssh-enable
+# После этого: ssh root@<ip>, sftp root@<ip>, scp file root@<ip>:/tmp/
+#
+# Логи:
+#     los-tv-live-logs          # tar.gz с dmesg/Xorg/calamares/lsblk
+#     http://<ip>:8080/         # los-tv-loghttp (если автозапуск сработал)
+#     /var/log/Xorg.0.log, /var/log/calamares.log, dmesg
+# Serial: ttyS0 115200 (getty T0 в /etc/inittab).
+#
+# NVIDIA: если Calamares не стартует с nouveau, в GRUB выберите
+# "Install (nomodeset)" — live-система поднимется на VESA/modesetting.

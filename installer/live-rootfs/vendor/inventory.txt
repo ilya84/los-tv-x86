@@ -1,0 +1,95 @@
+# install.sfs inventory (Devuan binary, before native rebuild)
+# source: bootable/aaropa/iso/install.sfs md5 da832706df155dbbf29270c8aa8b42a7 (2026-11-29)
+
+## os-release
+PRETTY_NAME="Devuan GNU/Linux 7 (freia/ceres)"
+NAME="Devuan GNU/Linux"
+VERSION_ID="7"
+VERSION="7 (freia/ceres)"
+VERSION_CODENAME="freia ceres"
+ID=devuan
+ID_LIKE=debian
+HOME_URL="https://www.devuan.org/"
+SUPPORT_URL="https://devuan.org/os/community"
+BUG_REPORT_URL="https://bugs.devuan.org/"
+
+## key paths (size, mode)
+drwxr-xr-x kacnep:kacnep 4096 /home/kacnep/live-inv/root/etc/calamares
+drwxr-xr-x kacnep:kacnep 4096 /home/kacnep/live-inv/root/usr/lib/x86_64-linux-gnu/calamares/modules
+drwxr-xr-x kacnep:kacnep 4096 /home/kacnep/live-inv/root/usr/share/calamares
+-rwxr-xr-x kacnep:kacnep 1964496 /home/kacnep/live-inv/root/usr/bin/calamares
+-rwxr-xr-x kacnep:kacnep 2373 /home/kacnep/live-inv/root/usr/bin/aaropa-calamares
+-rwxr-xr-x kacnep:kacnep 29 /home/kacnep/live-inv/root/usr/sbin/autologin
+drwxr-xr-x kacnep:kacnep 4096 /home/kacnep/live-inv/root/system/lib/modules
+drwxr-xr-x kacnep:kacnep 4096 /home/kacnep/live-inv/root/usr/lib/firmware/nouveau
+-rwxr-xr-x kacnep:kacnep 939 /home/kacnep/live-inv/root/etc/init.d/hostname.sh
+
+## /etc/calamares
+etc/calamares/branding/blissos/branding.desc
+etc/calamares/branding/blissos/calamares-sidebar.qml
+etc/calamares/branding/blissos/icon.png
+etc/calamares/branding/blissos/lang/calamares-default_ar.ts
+etc/calamares/branding/blissos/lang/calamares-default_en.ts
+etc/calamares/branding/blissos/lang/calamares-default_eo.ts
+etc/calamares/branding/blissos/lang/calamares-default_fr.ts
+etc/calamares/branding/blissos/lang/calamares-default_nl.ts
+etc/calamares/branding/blissos/logo.png
+etc/calamares/branding/blissos/show.qml
+etc/calamares/branding/blissos/slide1.png
+etc/calamares/branding/blissos/slide2.png
+etc/calamares/branding/blissos/slide3.png
+etc/calamares/branding/blissos/stylesheet.qss
+etc/calamares/branding/blissos/welcome.png
+etc/calamares/modules/bootcfg.conf
+etc/calamares/modules/bootloader.conf
+etc/calamares/modules/dataimg.conf
+etc/calamares/modules/finished.conf
+etc/calamares/modules/make-ab.conf
+etc/calamares/modules/mount.conf
+etc/calamares/modules/options.conf
+etc/calamares/modules/options.yaml
+etc/calamares/modules/ota.conf
+etc/calamares/modules/partition.conf
+etc/calamares/modules/welcome.conf
+etc/calamares/modules/welcomeq.conf
+etc/calamares/scripts/10_blissos
+etc/calamares/settings.conf
+
+## custom modules (dirs)
+bootcfg
+bootloader
+boot-postcfg
+dataimg
+finished
+fsresizer
+fstab
+gen-fstab
+gen-img
+hostinfo
+interactiveterminal
+make-ab
+mount
+notesqml
+oemid
+options
+ota
+partition
+preservefiles
+rawfs
+summary
+umount
+welcome
+welcomeq
+
+## modules dirs
+6.18.21-zenith+
+15
+
+## firmware nouveau
+50
+
+## init.d
+acpid bootlogs bootmisc.sh brightness checkfs.sh checkroot-bootclean.sh checkroot.sh dbus elogind eudev halt hostname.sh hwclock.sh killprocs kmod los-tv-live-probe mountall-bootclean.sh mountall.sh mount-configfs mountdevsubfs.sh mountkernfs.sh mountnfs-bootclean.sh mountnfs.sh procps rc rc.local rcS README reboot rmnologin rsync sendsigs single smartmontools udev umountfs umountnfs.sh umountroot urandom x11-common 
+
+## rcS.d
+README S01hostname.sh S01hwclock.sh S01mountkernfs.sh S02eudev S03mountdevsubfs.sh S03udev S04checkroot.sh S05checkfs.sh S06checkroot-bootclean.sh S06kmod S07mountall.sh S07mount-configfs S08mountall-bootclean.sh S09brightness S09procps S09urandom S11mountnfs.sh S12lostvprobe S12mountnfs-bootclean.sh S13bootmisc.sh S13x11-common 

@@ -1,0 +1,33 @@
+#!/bin/sh
+# Собрать диагностические логи live-среды в один tar.gz.
+#   los-tv-live-logs [каталог]
+# По умолчанию: /tmp/los-tv-logs/<UTC timestamp>
+set -u
+
+out=${1:-/tmp/los-tv-logs/$(date -u +%Y%m%dT%H%M%SZ)}
+mkdir -p "$out"
+
+{
+    echo "date_utc: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    echo "cmdline: $(cat /proc/cmdline 2>/dev/null)"
+    uname -a
+} >"$out/summary.txt" 2>&1
+
+dmesg >"$out/dmesg.txt" 2>&1 || true
+for f in /var/log/Xorg.0.log \
+         /var/log/calamares.log \
+         /var/log/syslog \
+         /var/log/messages \
+         /var/log/kern.log \
+         /root/.cache/calamares/session.log; do
+    [ -f "$f" ] && cp "$f" "$out/" 2>/dev/null || true
+done
+cp -a /etc/calamares "$out/" 2>/dev/null || true
+lsblk -o NAME,SIZE,FSTYPE,LABEL,UUID,MOUNTPOINT >"$out/lsblk.txt" 2>&1 || true
+blkid >"$out/blkid.txt" 2>&1 || true
+lspci -nnk >"$out/lspci.txt" 2>&1 || true
+lsusb >"$out/lsusb.txt" 2>&1 || true
+ip addr >"$out/ip.txt" 2>&1 || true
+
+tar czf "$out.tar.gz" -C "$(dirname "$out")" "$(basename "$out")" 2>/dev/null || true
+echo "$out.tar.gz"

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Диагностический root-shell на ttyS0 (только при los_tv_serial_shell=1).
+# Не читает /root/.bash_profile, поэтому не пытается запустить X на serial.
+exec /bin/bash --noprofile --norc -i

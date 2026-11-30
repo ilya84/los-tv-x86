@@ -1,0 +1,11 @@
+# Packages present in the upstream lists that must NOT go into the los-tv live
+# rootfs.
+#
+# refind / refind-drivers-extra: los-tv only supports GRUB (our android.cfg,
+#   slot selection, tvres and kmsg menus are GRUB-only).  patch-install-sfs.sh
+#   deleted these from the binary SFS; the native build simply never installs
+#   them.
+# gxmessage: not in Devuan ceres; JWM's power menu uses it only as a helper.
+refind
+refind-drivers-extra
+gxmessage

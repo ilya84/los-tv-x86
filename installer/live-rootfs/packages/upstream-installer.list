@@ -1,0 +1,9 @@
+# Upstream Ananda-Aropa installer package list.
+# Source: https://github.com/Ananda-Aropa/aaropa_rootfs_installer_blissos
+#         packages/pkglist.cfg @ da5f3295ba68a50a724d434088dfac7a4b10f6b1
+jwm
+qterminal
+pcmanfm-qt
+l3afpad
+calamares-settings-blissos
+grub-theme-blissos-white-1080p

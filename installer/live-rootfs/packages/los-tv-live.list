@@ -1,0 +1,28 @@
+# los-tv additions to the live installer rootfs (handoff §6, §6a).
+# Everything here must exist in Devuan ceres main/contrib/non-free/non-free-firmware.
+
+# --- remote access and network (handoff §6a) --------------------------------
+openssh-server
+sudo
+network-manager
+rsyslog
+less
+python3
+apt
+devuan-keyring
+login
+util-linux
+iproute2
+
+# --- graphics / firmware: NVIDIA nouveau, Intel i915, AMD amdgpu -----------
+xserver-xorg-video-nouveau
+mesa-utils
+libgl1-mesa-dri
+firmware-misc-nonfree
+firmware-amd-graphics
+firmware-intel-graphics
+firmware-realtek
+firmware-iwlwifi
+
+# --- console/desktop helpers ------------------------------------------------
+x11-utils

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Программа логина для serial getty (ttyS0).
+#
+# Обычный случай: getty спрашивает логин и передаёт имя сюда; запускаем
+# штатный /bin/login (root/los заперты до `passwd`).
+#
+# Диагностика: если в cmdline явно передан los_tv_serial_shell=1 (правится в
+# GRUB через 'e'), вместо логина сразу даём root-shell.  Это осознанный
+# backdoor только по явному аргументу ядра, по умолчанию выключен.
+if grep -q 'los_tv_serial_shell=1' /proc/cmdline 2>/dev/null; then
+    exec /bin/bash --noprofile --norc -i </dev/ttyS0 >/dev/ttyS0 2>&1
+fi
+exec /bin/login "$@"
