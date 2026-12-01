@@ -283,6 +283,8 @@ verify_sfs() {
         /usr/local/bin/los-tv-live-probe
         /usr/sbin/sshd
         /usr/bin/ssh-keygen
+        /usr/bin/ip
+        /usr/local/bin/los-tv-ssh-boot
     )
     for f in "${must[@]}"; do
         if unsquashfs -cat "$OUT_SFS" "$f" >/dev/null 2>&1; then
@@ -296,6 +298,13 @@ verify_sfs() {
         || { warn "inittab: нет serial getty T0"; fail=$((fail+1)); }
     unsquashfs -cat "$OUT_SFS" /etc/ssh/sshd_config.d/10-los-tv.conf 2>/dev/null \
         | grep -q 'internal-sftp' || { warn "sshd: нет internal-sftp"; fail=$((fail+1)); }
+    unsquashfs -cat "$OUT_SFS" /etc/ssh/sshd_config.d/10-los-tv.conf 2>/dev/null \
+        | grep -q '^AllowUsers root' || { warn "sshd: нет AllowUsers root"; fail=$((fail+1)); }
+    unsquashfs -cat "$OUT_SFS" /etc/inittab 2>/dev/null | grep -q '^SS:.*los-tv-ssh-boot' \
+        || { warn "inittab: нет SS-строки автозапуска ssh"; fail=$((fail+1)); }
+    if unsquashfs -cat "$OUT_SFS" /etc/passwd 2>/dev/null | grep -q '^los:'; then
+        warn "в образе остался пользователь los (должен быть root-only)"; fail=$((fail+1))
+    fi
     find "$ROOTFS/system/lib/modules/$KVER" -name 'ax88179_178a.ko' -print -quit 2>/dev/null \
         | grep -q . || warn "модули: нет ax88179_178a.ko в дереве модулей"
     local nmod

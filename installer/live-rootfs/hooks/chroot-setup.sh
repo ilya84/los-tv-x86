@@ -15,6 +15,10 @@ if [ -f /etc/inittab ]; then
     sed -i -E 's@^1:2345:.*@1:2345:respawn:/sbin/getty -n -l /usr/sbin/autologin -8 --noclear 38400 tty1@' /etc/inittab
     # getty запускает наш login-wrapper: обычный /bin/login, а при
     # los_tv_serial_shell=1 — root-shell (без правки inittab на лету).
+    # Детерминированный старт ssh при входе в runlevel 2 (sysvinit "once"),
+    # независимо от порядка/сбоев rc2.d.
+    grep -q '^SS:' /etc/inittab || \
+        echo 'SS:23:once:/usr/local/bin/los-tv-ssh-boot' >>/etc/inittab
     if grep -q '^T0:' /etc/inittab; then
         sed -i -E 's@^T0:.*@T0:23:respawn:/sbin/getty -L -l /usr/local/bin/los-tv-serial-login ttyS0 115200 vt100@' /etc/inittab
     else
@@ -24,17 +28,15 @@ else
     echo "WARN: нет /etc/inittab — serial getty не настроен" >&2
 fi
 
-# --- live user with sudo, locked by default ----------------------------------
-if ! id los >/dev/null 2>&1; then
-    useradd -m -s /bin/bash -G sudo los
+# --- root-only live access ---------------------------------------------------
+# В live-среде бесправного пользователя нет: всё работает от root. Старый
+# пользователь los (из ранних сборок) удаляется, если он есть.
+if id los >/dev/null 2>&1; then
+    userdel -r los >/dev/null 2>&1 || true
 fi
-# Пароли не зашиваем: до `passwd` вход невозможен (блокировка), после — да.
+rm -f /etc/sudoers.d/90-los-tv-live
+# Пароль не зашиваем: root заблокирован, вход по ssh невозможен до `passwd root`.
 passwd -l root >/dev/null 2>&1 || true
-passwd -l los  >/dev/null 2>&1 || true
-install -d -m 0755 /etc/sudoers.d
-printf '%%sudo ALL=(ALL:ALL) ALL\nlos ALL=(ALL:ALL) ALL\n' >/etc/sudoers.d/90-los-tv-live
-chmod 0440 /etc/sudoers.d/90-los-tv-live
-chmod 0750 /home/los 2>/dev/null || true
 
 # --- ssh: sftp/scp, password auth, root locked until passwd ------------------
 install -d -m 0755 /etc/ssh/sshd_config.d

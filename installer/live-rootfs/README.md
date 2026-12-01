@@ -122,21 +122,26 @@ cd /root/los-tv-project/installer/live-rootfs
 
 ## SSH / SFTP / SCP в live (handoff §6a)
 
-По умолчанию `sshd` запущен, но **root и `los` заперты** (`passwd -l`),
-поэтому ssh/sftp/scp не пускают. Пароли в образ не зашиваются.
+В live-среде есть **только root** (бесправного пользователя нет и он не
+создаётся). Политика доступа:
+
+* `PermitRootLogin yes`, `AllowUsers root`, `PasswordAuthentication yes`;
+* `PermitEmptyPasswords no` — вход без пароля запрещён;
+* в образе root **заблокирован** (`passwd -l`), пароль не зашивается.
+
+Поэтому до `passwd root` ssh/sftp/scp не пускают, после — пускают под root.
 
 На консоли/TTY live-системы:
 
 ```sh
 passwd root          # после этого ssh/sftp/scp под root работают
-passwd los           # обычный пользователь, он в группе sudo
-los-tv-ssh-enable    # на всякий случай: PermitRootLogin yes + рестарт
 ```
 
 Конфиг: `overlay/etc/ssh/sshd_config.d/10-los-tv.conf` (первый Include в
-`sshd_config`), `Subsystem sftp internal-sftp`, `PermitEmptyPasswords no`.
-Host keys генерируются при первом старте (`/etc/init.d/los-tv-live`).
-Сеть: AX88179 + NetworkManager DHCP; firewall в live нет.
+`sshd_config`), `Subsystem sftp internal-sftp`.
+sshd стартует детерминированно: `S02ssh` + inittab `SS:23:once:` →
+`/usr/local/bin/los-tv-ssh-boot` (генерирует host keys и поднимает sshd).
+Host keys в образ не попадают. Сеть: AX88179 + NetworkManager DHCP.
 
 Проверка (с другой машины): `ssh root@<ip>`, `sftp root@<ip>`,
 `scp file root@<ip>:/tmp/` — до `passwd` отказ, после — успех.
