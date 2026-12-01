@@ -208,8 +208,8 @@ Host keys в образ не попадают. Сеть: AX88179 + NetworkManage
 Собрано на pve1 (локальный SSD, root): Devuan ceres + пакеты Ananda-Aropa
 (pins совпали) + наше ядро/модули.
 
-* `install.sfs`: 581 836 800 Б (554 MiB), md5 `55401c9a88cc053d0250899d7069c8cb`,
-  sha256 `c0f1a1842640f42ecece6234a6de7dac646262c3e6de7ade8947b7177b709e35`,
+* `install.sfs`: 581 836 800 Б (554 MiB), md5 `dcccf0e0a253bf56a6233fd8d23bb54b`,
+  sha256 `26cce2ba2ff356f07b9cedc17030e3be24820472dcc770922b8641ae11f51f14`,
   модулей `.ko`: 4860, пакетов: 612 (`build/packages.txt`).
 * Тестовый ISO: 2 847 539 200 Б, md5 `1fba5a4cf46590340dd5a87453516a19`
   (старый known-good ISO + новый install.sfs + GRUB-пункты; собрано
@@ -227,3 +227,20 @@ Host keys в образ не попадают. Сеть: AX88179 + NetworkManage
 
 Физический тест NVIDIA (GT730/9500/9600, 1155) остаётся за человеком:
 QEMU проверяет загрузку/Calamares/SSH, но не драйвер nouveau на железе.
+
+## Живые каталоги и ota (2026-12-02)
+
+`chroot-setup.sh` создаёт `/android /cdrom /source /data /boot/grub /boot/efi`
+— их ожидает initrd (`mount --move /mnt`/`bind ... /install/source`). Без них
+Calamares падает на `ota`: «The source file `/source/system.img` does not exist».
+
+`ota/main.py` в оверлее умеет fallback: если `source` не существует, пробует
+`.efs`, `.img`, `.sfs` (на ISO сейчас `system.efs`, а конфиг исторически
+указывает `system.img`).
+
+## Метка ISO и скорость старта (2026-12-02)
+
+`ROOT=LABEL=` в grub.cfg и метка ISO теперь совпадают (`DISK_LABEL`,
+`LOS21_YYJJJ`). Раньше grub ждал `LineageOS_YYYYMMDDHH`, метки не было,
+и initrd тратил ~30 с (`ROOTWAIT=30`) до перебора устройств — это и был
+долгий чёрный старт.

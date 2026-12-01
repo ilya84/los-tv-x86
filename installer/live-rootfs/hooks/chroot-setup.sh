@@ -28,6 +28,11 @@ else
     echo "WARN: нет /etc/inittab — serial getty не настроен" >&2
 fi
 
+# --- live-каталоги, которые создаёт upstream post-setup.sh -------------------
+# Без них initrd не может сделать mount --move /mnt -> /install/cdrom и
+# bind /install/cdrom -> /install/source, и Calamares не находит /source.
+mkdir -p /android /cdrom /source /data /boot/grub /boot/efi
+
 # --- root-only live access ---------------------------------------------------
 # В live-среде бесправного пользователя нет: всё работает от root. Старый
 # пользователь los (из ранних сборок) удаляется, если он есть.
