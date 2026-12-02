@@ -1,0 +1,204 @@
+From 35084338f1a54abf74cef6f815f2c0c11b4642ae Mon Sep 17 00:00:00 2001
+From: ilya84 <kacnep.0000@gmail.com>
+Date: Wed, 2 Dec 2026 15:44:41 +1000
+Subject: [PATCH] renderengine: handle YV12 hardware buffers via libyuv
+
+YV12 AHardwareBuffers are not wrapped in a Ganesh texture; YouTube/Cobalt aborted SurfaceFlinger. Convert YV12 to RGBA with libyuv, use a 1x1 black fallback instead of LOG_ALWAYS_FATAL, and invalidate the texture cache for reused YV12 buffers to stop frame repeats.
+---
+ libs/renderengine/Android.bp                  |   1 +
+ libs/renderengine/skia/SkiaRenderEngine.cpp   |  13 +++
+ .../skia/compat/GaneshBackendTexture.cpp      | 105 +++++++++++++++++-
+ services/surfaceflinger/Android.bp            |   3 +
+ 4 files changed, 118 insertions(+), 4 deletions(-)
+
+diff --git a/libs/renderengine/Android.bp b/libs/renderengine/Android.bp
+index 847a88662b..0b4fc704e3 100644
+--- a/libs/renderengine/Android.bp
++++ b/libs/renderengine/Android.bp
+@@ -55,6 +55,7 @@ cc_defaults {
+         "libsurfaceflinger_common",
+         "libsurfaceflingerflags",
+         "libgui_window_info_static",
++        "libyuv_static",
+     ],
+     local_include_dirs: ["include"],
+     export_include_dirs: ["include"],
+diff --git a/libs/renderengine/skia/SkiaRenderEngine.cpp b/libs/renderengine/skia/SkiaRenderEngine.cpp
+index daa0ecc471..fb27b920bd 100644
+--- a/libs/renderengine/skia/SkiaRenderEngine.cpp
++++ b/libs/renderengine/skia/SkiaRenderEngine.cpp
+@@ -503,6 +503,13 @@ void SkiaRenderEngine::mapExternalTextureBuffer(const sp<GraphicBuffer>& buffer,
+     std::lock_guard<std::mutex> lock(mRenderingMutex);
+     mGraphicBufferExternalRefs[buffer->getId()]++;
+ 
++    // YV12 video buffers are reused by the decoder. The converted RGBA
++    // texture must be regenerated for every queue, otherwise SurfaceFlinger
++    // keeps showing the first frame cached for this GraphicBufferId.
++    if (buffer->getPixelFormat() == 0x32315659) { // HAL_PIXEL_FORMAT_YV12
++        cache.erase(buffer->getId());
++    }
++
+     if (const auto& iter = cache.find(buffer->getId()); iter == cache.end()) {
+         if (FlagManager::getInstance().renderable_buffer_usage()) {
+             isRenderable = buffer->getUsage() & GRALLOC_USAGE_HW_RENDER;
+@@ -558,6 +565,12 @@ std::shared_ptr<AutoBackendTexture::LocalRef> SkiaRenderEngine::getOrCreateBacke
+         const sp<GraphicBuffer>& buffer, bool isOutputBuffer) {
+     // Do not lookup the buffer in the cache for protected contexts
+     if (!isProtected()) {
++        // YV12 video buffers are recycled by the decoder. Force a fresh
++        // conversion on every texture lookup, otherwise the cached texture
++        // keeps replaying an old frame.
++        if (buffer->getPixelFormat() == 0x32315659) { // HAL_PIXEL_FORMAT_YV12
++            mTextureCache.erase(buffer->getId());
++        }
+         if (const auto& it = mTextureCache.find(buffer->getId()); it != mTextureCache.end()) {
+             return it->second;
+         }
+diff --git a/libs/renderengine/skia/compat/GaneshBackendTexture.cpp b/libs/renderengine/skia/compat/GaneshBackendTexture.cpp
+index d4a075d833..65aea4c08e 100644
+--- a/libs/renderengine/skia/compat/GaneshBackendTexture.cpp
++++ b/libs/renderengine/skia/compat/GaneshBackendTexture.cpp
+@@ -31,10 +31,74 @@
+ 
+ #include <android/hardware_buffer.h>
+ #include <common/trace.h>
++#include <libyuv.h>
++#include <log/log.h>
+ #include <log/log_main.h>
+ 
+ namespace android::renderengine::skia {
+ 
++
++namespace {
++// YV12 is Y + V + U. libyuv I420ToARGB expects Y + U + V, so swap planes 1/2.
++bool yv12ToRgba(AHardwareBuffer* src, AHardwareBuffer** out, uint32_t* outWidth,
++                uint32_t* outHeight) {
++    AHardwareBuffer_Desc d;
++    AHardwareBuffer_describe(src, &d);
++    AHardwareBuffer_Planes in;
++    if (AHardwareBuffer_lockPlanes(src, AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN, -1, nullptr,
++                                   &in) != 0) {
++        return false;
++    }
++    if (in.planeCount < 3 || in.planes[0].pixelStride != 1 ||
++        in.planes[1].pixelStride != 1 || in.planes[2].pixelStride != 1) {
++        AHardwareBuffer_unlock(src, nullptr);
++        return false;
++    }
++
++    AHardwareBuffer_Desc od = d;
++    od.format = AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM;
++    od.usage = AHARDWAREBUFFER_USAGE_CPU_WRITE_OFTEN |
++               AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE;
++    AHardwareBuffer* dst = nullptr;
++    if (AHardwareBuffer_allocate(&od, &dst) != 0) {
++        AHardwareBuffer_unlock(src, nullptr);
++        return false;
++    }
++
++    AHardwareBuffer_Planes op;
++    if (AHardwareBuffer_lockPlanes(dst, AHARDWAREBUFFER_USAGE_CPU_WRITE_OFTEN, -1, nullptr,
++                                   &op) != 0) {
++        AHardwareBuffer_release(dst);
++        AHardwareBuffer_unlock(src, nullptr);
++        return false;
++    }
++    if (op.planeCount < 1) {
++        AHardwareBuffer_unlock(dst, nullptr);
++        AHardwareBuffer_release(dst);
++        AHardwareBuffer_unlock(src, nullptr);
++        return false;
++    }
++
++    const int rc = libyuv::I420ToARGB(
++            static_cast<const uint8_t*>(in.planes[0].data), in.planes[0].rowStride,
++            static_cast<const uint8_t*>(in.planes[2].data), in.planes[2].rowStride,
++            static_cast<const uint8_t*>(in.planes[1].data), in.planes[1].rowStride,
++            static_cast<uint8_t*>(op.planes[0].data), op.planes[0].rowStride,
++            static_cast<int>(d.width), static_cast<int>(d.height));
++
++    AHardwareBuffer_unlock(dst, nullptr);
++    AHardwareBuffer_unlock(src, nullptr);
++    if (rc != 0) {
++        AHardwareBuffer_release(dst);
++        return false;
++    }
++    *out = dst;
++    *outWidth = d.width;
++    *outHeight = d.height;
++    return true;
++}
++} // namespace
++
+ GaneshBackendTexture::GaneshBackendTexture(sk_sp<GrDirectContext> grContext,
+                                            AHardwareBuffer* buffer, bool isOutputBuffer)
+       : SkiaBackendTexture(buffer, isOutputBuffer), mGrContext(grContext) {
+@@ -43,6 +107,24 @@ GaneshBackendTexture::GaneshBackendTexture(sk_sp<GrDirectContext> grContext,
+     AHardwareBuffer_describe(buffer, &desc);
+     const bool createProtectedImage = 0 != (desc.usage & AHARDWAREBUFFER_USAGE_PROTECTED_CONTENT);
+ 
++    // Try to keep YV12 video working instead of replacing it with a blank layer.
++    // The buffer must be CPU-readable for this path; otherwise fall back below.
++    if (desc.format == HAL_PIXEL_FORMAT_YV12) {
++        AHardwareBuffer* rgba = nullptr;
++        uint32_t rw = 0, rh = 0;
++        if (yv12ToRgba(buffer, &rgba, &rw, &rh)) {
++            GrBackendFormat rgbaFormat = GrAHardwareBufferUtils::GetGLBackendFormat(
++                    grContext.get(), AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM, false);
++            mBackendTexture = GrAHardwareBufferUtils::MakeGLBackendTexture(
++                    grContext.get(), rgba, rw, rh, &mDeleteProc, &mUpdateProc, &mImageCtx,
++                    false, rgbaFormat, false);
++            AHardwareBuffer_release(rgba);
++            if (mBackendTexture.isValid()) {
++                return;
++            }
++        }
++    }
++
+     GrBackendFormat backendFormat;
+     const GrBackendApi graphicsApi = grContext->backend();
+     if (graphicsApi == GrBackendApi::kOpenGL) {
+@@ -68,10 +150,25 @@ GaneshBackendTexture::GaneshBackendTexture(sk_sp<GrDirectContext> grContext,
+     }
+ 
+     if (!mBackendTexture.isValid() || !desc.width || !desc.height) {
+-        LOG_ALWAYS_FATAL("Failed to create a valid texture. [%p]:[%d,%d] isProtected:%d "
+-                         "isWriteable:%d format:%d",
+-                         this, desc.width, desc.height, createProtectedImage, isOutputBuffer,
+-                         desc.format);
++        // Generic safety fallback: some formats (notably YV12 from video
++        // decoders) cannot be wrapped as a Ganesh texture on several GPU
++        // backends. Aborting here kills SurfaceFlinger and reboots the
++        // system. Use a valid 1x1 RGBA texture instead; the layer is
++        // effectively transparent, but the system stays alive.
++        ALOGE("Failed to create a valid texture. [%p]:[%d,%d] isProtected:%d "
++              "isWriteable:%d format:%d; using 1x1 fallback",
++              this, desc.width, desc.height, createProtectedImage, isOutputBuffer,
++              desc.format);
++        mDeleteProc = [](GrAHardwareBufferUtils::TexImageCtx) {};
++        mUpdateProc = [](GrAHardwareBufferUtils::TexImageCtx, GrDirectContext*) {};
++        mImageCtx = nullptr;
++        mBackendTexture = mGrContext->createBackendTexture(
++                1, 1, kRGBA_8888_SkColorType, SkColor4f{0.f, 0.f, 0.f, 1.f},
++                skgpu::Mipmapped::kNo, GrRenderable::kNo);
++        mGrContext->flushAndSubmit();
++        if (!mBackendTexture.isValid()) {
++            LOG_ALWAYS_FATAL("Failed to create 1x1 fallback texture");
++        }
+     }
+ }
+ 
+diff --git a/services/surfaceflinger/Android.bp b/services/surfaceflinger/Android.bp
+index d39f7ad0f6..3853f1255c 100644
+--- a/services/surfaceflinger/Android.bp
++++ b/services/surfaceflinger/Android.bp
+@@ -328,6 +328,9 @@ cc_binary {
+     shared_libs: [
+         "libSurfaceFlingerProp",
+     ],
++    static_libs: [
++        "libyuv_static",
++    ],
+ 
+     logtags: ["surfaceflinger.logtags"],
+ }

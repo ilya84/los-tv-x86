@@ -1,5 +1,11 @@
 # Собственный live-rootfs установщика los-tv
 
+> **Статус 2026-12-02:** собрано и проверено. `install.sfs` 581 836 800 Б,
+> md5 `dcccf0e0a253bf56a6233fd8d23bb54b`, 4860 модулей 6.18.21-zenith+;
+> own-installer ISO `20261201` (build `1796114381`) — физический clean
+> install на e3000n PASS. Live на NVIDIA 1155 виснет после GRUB —
+> отдельная проблема (нужны `nomodeset`/TTY/логи Xorg/Calamares).
+
 Сборка `install.sfs` (live-rootfs инсталлятора) **из исходников**, без
 `unsquashfs`/`sed`/`mksquashfs` по чужому бинарному образу.
 

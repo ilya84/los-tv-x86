@@ -1,0 +1,93 @@
+From 1d05b167d34fcbddea0e979713df87426e15ec77 Mon Sep 17 00:00:00 2001
+From: ilya84 <kacnep.0000@gmail.com>
+Date: Wed, 2 Dec 2026 15:44:41 +1000
+Subject: [PATCH] framework: reboot-to-recovery title instead of factory reset
+
+The updater/add-on reboot path shows ShutdownThread.reboot_to_reset_title; use a truthful recovery title (English and regional values).
+---
+ core/res/res/values-en-rAU/strings.xml | 2 +-
+ core/res/res/values-en-rCA/strings.xml | 2 +-
+ core/res/res/values-en-rGB/strings.xml | 2 +-
+ core/res/res/values-en-rIN/strings.xml | 2 +-
+ core/res/res/values-en-rXC/strings.xml | 2 +-
+ core/res/res/values/strings.xml        | 2 +-
+ 6 files changed, 6 insertions(+), 6 deletions(-)
+
+diff --git a/core/res/res/values-en-rAU/strings.xml b/core/res/res/values-en-rAU/strings.xml
+index 0618ef3a6a4e..126024883381 100644
+--- a/core/res/res/values-en-rAU/strings.xml
++++ b/core/res/res/values-en-rAU/strings.xml
+@@ -257,7 +257,7 @@
+     <string name="reboot_to_update_prepare" msgid="6978842143587422365">"Preparing to update…"</string>
+     <string name="reboot_to_update_package" msgid="4644104795527534811">"Processing the update package…"</string>
+     <string name="reboot_to_update_reboot" msgid="4474726009984452312">"Restarting…"</string>
+-    <string name="reboot_to_reset_title" msgid="2226229680017882787">"Factory data reset"</string>
++    <string name="reboot_to_reset_title" msgid="2226229680017882787">"Rebooting to recovery"</string>
+     <string name="reboot_to_reset_message" msgid="3347690497972074356">"Restarting…"</string>
+     <string name="shutdown_progress" msgid="5017145516412657345">"Shutting down…"</string>
+     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"Your tablet will shut down."</string>
+diff --git a/core/res/res/values-en-rCA/strings.xml b/core/res/res/values-en-rCA/strings.xml
+index 05626ed297f5..b459e5f3ad9f 100644
+--- a/core/res/res/values-en-rCA/strings.xml
++++ b/core/res/res/values-en-rCA/strings.xml
+@@ -257,7 +257,7 @@
+     <string name="reboot_to_update_prepare" msgid="6978842143587422365">"Preparing to update…"</string>
+     <string name="reboot_to_update_package" msgid="4644104795527534811">"Processing the update package…"</string>
+     <string name="reboot_to_update_reboot" msgid="4474726009984452312">"Restarting…"</string>
+-    <string name="reboot_to_reset_title" msgid="2226229680017882787">"Factory data reset"</string>
++    <string name="reboot_to_reset_title" msgid="2226229680017882787">"Rebooting to recovery"</string>
+     <string name="reboot_to_reset_message" msgid="3347690497972074356">"Restarting…"</string>
+     <string name="shutdown_progress" msgid="5017145516412657345">"Shutting down…"</string>
+     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"Your tablet will shut down."</string>
+diff --git a/core/res/res/values-en-rGB/strings.xml b/core/res/res/values-en-rGB/strings.xml
+index bd0faf7f1152..9706e802e742 100644
+--- a/core/res/res/values-en-rGB/strings.xml
++++ b/core/res/res/values-en-rGB/strings.xml
+@@ -257,7 +257,7 @@
+     <string name="reboot_to_update_prepare" msgid="6978842143587422365">"Preparing to update…"</string>
+     <string name="reboot_to_update_package" msgid="4644104795527534811">"Processing the update package…"</string>
+     <string name="reboot_to_update_reboot" msgid="4474726009984452312">"Restarting…"</string>
+-    <string name="reboot_to_reset_title" msgid="2226229680017882787">"Factory data reset"</string>
++    <string name="reboot_to_reset_title" msgid="2226229680017882787">"Rebooting to recovery"</string>
+     <string name="reboot_to_reset_message" msgid="3347690497972074356">"Restarting…"</string>
+     <string name="shutdown_progress" msgid="5017145516412657345">"Shutting down…"</string>
+     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"Your tablet will shut down."</string>
+diff --git a/core/res/res/values-en-rIN/strings.xml b/core/res/res/values-en-rIN/strings.xml
+index 68dfce6df080..b1e51b8cccac 100644
+--- a/core/res/res/values-en-rIN/strings.xml
++++ b/core/res/res/values-en-rIN/strings.xml
+@@ -257,7 +257,7 @@
+     <string name="reboot_to_update_prepare" msgid="6978842143587422365">"Preparing to update…"</string>
+     <string name="reboot_to_update_package" msgid="4644104795527534811">"Processing the update package…"</string>
+     <string name="reboot_to_update_reboot" msgid="4474726009984452312">"Restarting…"</string>
+-    <string name="reboot_to_reset_title" msgid="2226229680017882787">"Factory data reset"</string>
++    <string name="reboot_to_reset_title" msgid="2226229680017882787">"Rebooting to recovery"</string>
+     <string name="reboot_to_reset_message" msgid="3347690497972074356">"Restarting…"</string>
+     <string name="shutdown_progress" msgid="5017145516412657345">"Shutting down…"</string>
+     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"Your tablet will shut down."</string>
+diff --git a/core/res/res/values-en-rXC/strings.xml b/core/res/res/values-en-rXC/strings.xml
+index b1ba09c406c9..91f06193a093 100644
+--- a/core/res/res/values-en-rXC/strings.xml
++++ b/core/res/res/values-en-rXC/strings.xml
+@@ -242,7 +242,7 @@
+     <string name="reboot_to_update_prepare" msgid="6978842143587422365">"‎‏‎‎‎‎‎‏‎‏‏‏‎‎‎‎‎‎‏‎‎‏‎‎‎‎‏‏‏‏‏‏‏‏‏‎‎‎‎‎‏‏‎‏‏‎‎‏‏‏‎‏‎‎‏‏‏‏‏‏‎‏‎‎‎‏‎‎‎‎‎‎‎‎‎‎‏‏‎‏‏‏‎‏‎‎‎‎‏‎‎‏‏‏‎‏‎Preparing to update…‎‏‎‎‏‎"</string>
+     <string name="reboot_to_update_package" msgid="4644104795527534811">"‎‏‎‎‎‎‎‏‎‏‏‏‎‎‎‎‎‎‏‎‎‏‎‎‎‎‏‏‏‏‏‏‏‏‎‎‎‎‎‎‎‏‏‏‎‎‏‏‎‎‏‎‏‏‎‎‏‎‏‏‎‏‎‎‏‎‏‏‏‏‎‏‎‎‎‏‏‎‏‏‎‏‎‏‏‎‎‎‏‏‎‏‏‎‏‏‎Processing the update package…‎‏‎‎‏‎"</string>
+     <string name="reboot_to_update_reboot" msgid="4474726009984452312">"‎‏‎‎‎‎‎‏‎‏‏‏‎‎‎‎‎‎‏‎‎‏‎‎‎‎‏‏‏‏‏‏‎‏‏‏‏‏‎‎‎‎‏‏‎‎‏‎‏‏‎‏‎‏‏‏‎‎‏‏‎‎‏‎‎‎‏‎‏‎‎‎‏‎‏‎‎‏‏‎‎‎‎‎‏‏‎‏‏‎‏‏‎‎‎‎Restarting…‎‏‎‎‏‎"</string>
+-    <string name="reboot_to_reset_title" msgid="2226229680017882787">"‎‏‎‎‎‎‎‏‎‏‏‏‎‎‎‎‎‎‏‎‎‏‎‎‎‎‏‏‏‏‏‎‏‏‏‏‏‎‏‏‏‎‎‏‎‏‎‎‏‎‏‎‎‎‎‎‎‏‏‎‎‏‎‏‎‏‎‎‎‏‏‏‏‎‎‏‎‏‏‎‏‏‏‏‏‎‏‎‏‎‎‎‏‏‎Factory data reset‎‏‎‎‏‎"</string>
++    <string name="reboot_to_reset_title" msgid="2226229680017882787">"Rebooting to recovery"</string>
+     <string name="reboot_to_reset_message" msgid="3347690497972074356">"‎‏‎‎‎‎‎‏‎‏‏‏‎‎‎‎‎‎‏‎‎‏‎‎‎‎‏‏‏‏‏‏‎‏‎‏‏‏‎‎‏‏‏‎‏‎‏‎‏‏‎‎‎‏‎‏‏‎‎‎‏‎‏‎‏‏‎‎‏‎‏‏‎‎‏‎‎‏‏‎‏‏‏‎‏‏‏‎‏‏‏‎‏‎‎‎Restarting…‎‏‎‎‏‎"</string>
+     <string name="shutdown_progress" msgid="5017145516412657345">"‎‏‎‎‎‎‎‏‎‏‏‏‎‎‎‎‎‎‏‎‎‏‎‎‎‎‏‏‏‏‏‏‏‏‎‎‎‏‎‏‏‎‏‎‎‎‎‎‎‏‏‏‏‎‏‏‎‏‎‎‎‎‏‏‏‏‏‎‎‏‎‎‎‎‏‏‏‎‎‎‎‏‎‏‏‏‏‎‏‏‎‎‎‎‎‏‎Shutting down…‎‏‎‎‏‎"</string>
+     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"‎‏‎‎‎‎‎‏‎‏‏‏‎‎‎‎‎‎‏‎‎‏‎‎‎‎‏‏‏‏‏‏‎‏‎‎‏‏‏‏‏‎‏‏‏‏‎‎‎‏‎‎‎‎‎‏‎‎‏‏‎‏‏‎‎‏‏‎‏‎‎‎‏‎‏‏‏‏‎‏‏‎‎‏‎‏‏‎‎‎‎‎‎‎‎‎Your tablet will shut down.‎‏‎‎‏‎"</string>
+diff --git a/core/res/res/values/strings.xml b/core/res/res/values/strings.xml
+index f9abbcd1b24a..5c4c3d0eac18 100644
+--- a/core/res/res/values/strings.xml
++++ b/core/res/res/values/strings.xml
+@@ -722,7 +722,7 @@
+     <string name="reboot_to_update_reboot">Restarting\u2026</string>
+ 
+     <!-- Reboot to Recovery for factory reset. -->
+-    <string name="reboot_to_reset_title">Factory data reset</string>
++    <string name="reboot_to_reset_title">Rebooting to recovery</string>
+     <string name="reboot_to_reset_message">Restarting\u2026</string>
+ 
+     <!-- Shutdown Progress Dialog. This is shown if the user chooses to power off the phone. -->
