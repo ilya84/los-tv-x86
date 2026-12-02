@@ -1,6 +1,6 @@
 # LOS-TV x86 23.2 RC2 — 2026-12-02
 
-> Статус: **RC2 опубликована** (код/ISO). OTA/JSON — см. раздел «Артефакты».
+> Статус: **RC2 опубликована** (код/ISO/OTA+JSON).
 > Production `intel` не перепрошивался; `_a` на нём — старый fallback.
 
 ## Версия
@@ -8,7 +8,8 @@
 | Параметр | Значение |
 |---|---|
 | Продукт | LineageOS 23.2 / Android 16, `lineage_x86_64_tv` |
-| Build ID | `1796190350` |
+| Build ID (ISO) | `1796190350` |
+| OTA build | `1796207640` |
 | Build date | 2026-12-02 |
 | Вариант | `userdebug`, release-keys, SELinux Enforcing |
 | Security patch | `2026-11-01` |
@@ -26,7 +27,10 @@
   URL: <https://atv.kacnep.ru/iso/lineage-23.2-20261202-UNOFFICIAL-x86_64_tv.iso>.
 - `system.efs`: sha256 `352f6ee9d275e8b38027c2d90ce0d70a6e94f19b1f5a67dde0dc413caa2b8862`.
 - `install.sfs`: 581 836 800 Б, md5 `dcccf0e0a253bf56a6233fd8d23bb54b`.
-- OTA: `для RC2 не публиковалась; ISO доступен, OTA — отдельным шагом.`.
+- OTA: `lineage_x86_64_tv-ota-full-1796207640.zip`, 1 527 380 697 Б,
+  sha256 `c9937a4fd9e03c0eebc8a89eeafe61fa5e8344a686662bbd4580bc0784d1c60d`;
+  <https://atv.kacnep.ru/ota/lineage_x86_64_tv-ota-full-1796207640.zip>;
+  JSON Updater — <https://atv.kacnep.ru/x86_64_tv.json>.
 
 ## Железо (проверено)
 

@@ -55,10 +55,10 @@ YV12-фикс видео, поддержка NVIDIA nouveau и пять прот
 
 ## Обновления
 
-Текущая RC2-сборка — `1796190350` (2026-12-02):
+Текущая RC2 (2026-12-02): ISO `1796190350`, OTA `1796207640`.
 
 - ISO: <https://atv.kacnep.ru/iso/lineage-23.2-20261202-UNOFFICIAL-x86_64_tv.iso>
-- OTA: для RC2 пока не публиковалась (см. `RELEASE.md`).
+- OTA: <https://atv.kacnep.ru/ota/lineage_x86_64_tv-ota-full-1796207640.zip>
 - JSON для Updater: <https://atv.kacnep.ru/x86_64_tv.json>
 
 OTA подписана собственными `release-keys` (CN `los-tv-x86`), payload
