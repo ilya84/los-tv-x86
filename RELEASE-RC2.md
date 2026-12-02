@@ -40,7 +40,7 @@
 
 | Стенд | Железо | Статус |
 |---|---|---|
-| `e3000n` | Gigabyte E3000N, AMD Kabini | own-installer `1796114381` clean install PASS; RC2 `1796190350` — установка pending |
+| `e3000n` | Gigabyte E3000N, AMD Kabini | `installer64` `1796190350` clean install PASS; OTA `1796207640` в `_b` PASS |
 | `intel` | ASRock H81M-E, Haswell | `_b` `1796023769`, `intel-generic`, security `2026-11-01`, YV12 |
 | `S1156` | ECS H55H-M, i3-540 Ironlake | Enforcing, `intel-ironlake` auto PASS; видео Cobalt чёрное (EGL) |
 | `1155` | Gigabyte H61M-DS2H, NVIDIA nouveau | H.264/VP9/AV1 PASS после YV12; GT9500/GT9600/GT730 |

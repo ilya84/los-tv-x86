@@ -82,7 +82,7 @@ boot остаётся Enforcing; installer дополнительно перед
 | Стенд | Железо | Роль | Сборка / профиль |
 |---|---|---|---|
 | `intel` | ASRock H81M-E, Intel Haswell | production | `_b` `1796023769`, `intel-generic`, security `2026-11-01` |
-| `e3000n` | Gigabyte E3000N, AMD Kabini | тестовый | `_a` `1796114381` (clean install PASS), RC2 `1796190350` — установка pending |
+| `e3000n` | Gigabyte E3000N, AMD Kabini | тестовый | `_a` `1796190350` (installer64 clean install PASS); `_b` `1796207640` (OTA PASS) |
 | `X751MJ` | ASUS X751MJ, Bay Trail | тестовый | `_b` `1795515244` + add-on, `intel-valleyview` |
 | `S1156` | ECS H55H-M, i3-540 Ironlake | тестовый | `1795899078` + `intel-ironlake`, Enforcing |
 | `1155` | Gigabyte H61M-DS2H, NVIDIA nouveau | тестовый | YV12-ISO, GT9500/GT9600/GT730, USB-ETH |
@@ -111,9 +111,8 @@ GRUB (UEFI и BIOS), разделы `esp`, `cdrom` (boot + data), `system_a/b`,
 ## Статус и ограничения
 
 - Сборка **userdebug**, SELinux **Enforcing** проверен на `e3000n`
-  (own-installer `1796114381` clean install — **PASS 2026-12-02**), `intel` H81M,
-  S1156 и 1155; RC2 `1796190350` — clean install pending; текущие сборки —
-  release-keys, security patch `2026-11-01`.
+  (`installer64` `1796190350` clean install — **PASS 2026-12-02**, OTA в `_b` — PASS),
+  `intel` H81M, S1156 и 1155; текущие сборки — release-keys, security `2026-11-01`.
 - Шифрование данных не настроено. Recovery работает permissive
   (исключение только для recovery; normal boot — Enforcing).
 - `system.img` — 6,0 ГБ (файл 5 999 996 928 Б; внутри ext4 свободно

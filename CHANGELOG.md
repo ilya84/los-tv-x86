@@ -15,8 +15,8 @@
   метка ISO = `ROOT=LABEL` (`DISK_LABEL`).
 - **Clean install own-installer `1796114381` на e3000n — PASS** (AMD E2-3000/
   Radeon R3): A/B `_a`, Android 16, `sys.boot_completed=1`, SurfaceFlinger,
-  ADB, Enforcing, профиль `amd-radeon`, `/hw`, RTP off. RC2 `1796190350`
-  (qcom −221 MiB) собран; его clean install — следующий шаг.
+  ADB, Enforcing, профиль `amd-radeon`, `/hw`, RTP off. RC2 `installer64` `1796190350`
+  (qcom −221 MiB, 64-МиБ kernel-слоты) — clean install PASS; OTA `1796207640` в `_b` — PASS.
 - **Hardware profiles:** `intel-ironlake` (Gen5, PCI `8086:0042/0046/004a`)
   + capability `gpu.intel.ironlake`, auto PASS на S1156 (ECS H55H-M,
   i3-540); `intel-generic` больше не перехватывает Ironlake.
