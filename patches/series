@@ -57,3 +57,4 @@ system/sepolicy	patches/system/sepolicy/0001-los-tv-SELinux-media-audio-memfd-ru
 frameworks/native	patches/frameworks/native/0001-renderengine-handle-YV12-hardware-buffers-via-libyuv.patch
 frameworks/base	patches/frameworks/base/0002-los-tv-reboot-to-recovery-title.patch
 device/generic/firmware	patches/device/generic/firmware/0001-firmware-drop-ARM64-qcom-blobs-from-the-x86_64-image.patch
+device/generic/firmware	patches/device/generic/firmware/0002-firmware-clean-stale-symlinks.patch

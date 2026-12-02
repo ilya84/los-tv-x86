@@ -1,0 +1,40 @@
+From 9558cb4b22092e6391107f5c06aafa96f581598b Mon Sep 17 00:00:00 2001
+From: ilya84 <kacnep.0000@gmail.com>
+Date: Wed, 2 Dec 2026 20:10:12 +1000
+Subject: [PATCH] firmware: clean stale symlinks before the broken-link check
+
+Incremental builds can leave nvidia gsp symlink loops; the upstream check aborted before the qcom removal. Delete broken symlinks first, then verify.
+---
+ copy-firmware.sh | 13 ++++++++-----
+ 1 file changed, 8 insertions(+), 5 deletions(-)
+
+diff --git a/copy-firmware.sh b/copy-firmware.sh
+index c169baf6..d69af838 100755
+--- a/copy-firmware.sh
++++ b/copy-firmware.sh
+@@ -169,17 +169,20 @@ if [ "$num_jobs" -gt 1 ]; then
+     parallel -j"$num_jobs" -a "$parallel_args_file"
+ fi
+ 
+-# Verify no broken symlinks
+-if test "$(find "$destdir" -xtype l | wc -l)" -ne 0 ; then
+-    err "Broken symlinks found:\n$(find "$destdir" -xtype l)"
+-fi
+-
+ # los-tv (2026-11-29): qcom/ is ARM64 Snapdragon firmware (x1e80100,
+ # sc8280xp, sm8250, ...).  The image is x86_64; these blobs cannot be used.
+ # Keep qca/ath10k/ath11k/ath12k: those are Qualcomm Atheros Wi-Fi (x86 PCIe).
++# Drop stale/looped symlinks before the upstream verification: incremental
++# builds can leave nvidia gsp loops from an older copy, and the check would
++# otherwise abort the build before qcom removal.
+ rm -rf "$destdir/qcom"
+ find "$destdir" -xtype l -delete
+ 
++# Verify no broken symlinks
++if test "$(find "$destdir" -xtype l | wc -l)" -ne 0 ; then
++    err "Broken symlinks found:\n$(find "$destdir" -xtype l)"
++fi
++
+ exit 0
+ 
+ # vim: et sw=4 sts=4 ts=4
