@@ -55,10 +55,12 @@ YV12-фикс видео, поддержка NVIDIA nouveau и пять прот
 
 ## Обновления
 
-Текущая RC2 (2026-12-02): ISO `1796190350`, full OTA `1796207640`
-(проверена установкой в `_b` на e3000n).
+Текущая RC2 (2026-12-02): ISO `installer64` (`1796190350`, kernel-слоты 64 МиБ),
+full OTA `1796207640` (проверена установкой в `_b` на e3000n).
 
-- ISO: <https://atv.kacnep.ru/iso/lineage-23.2-20261202-UNOFFICIAL-x86_64_tv.iso>
+- ISO: <https://atv.kacnep.ru/iso/lineage-23.2-20261202-UNOFFICIAL-x86_64_tv-installer64.iso>
+  (`install.sfs` md5 `2e57dc60…`; старый ISO с 20-МиБ kernel-слотом оставлен
+  только для истории)
 - OTA: <https://atv.kacnep.ru/ota/lineage_x86_64_tv-ota-full-1796207640.zip>
 - JSON для Updater: <https://atv.kacnep.ru/x86_64_tv.json>
 
