@@ -345,42 +345,47 @@ OTA_KEY=$PWD/build/make/target/product/security/testkey bash scripts/make-ota.sh
 
 ## 10. Текущее состояние и ограничения
 
-Проверено 2026-11-18:
+Проверено 2026-12-02 (RC2):
 
-- `intel` — production, `_a` build `1794703929` (release-keys,
-  security `2025-11-05`), Enforcing, RTP 5004, add-on и YouTube 7.31.301,
-  BT-пульт. Production ещё не переведён на bp4a; не трогать в freeze.
-- `e3000n` — тестовый стенд, `_b` build `1794960573` (bp4a,
-  security `2026-11-01`), active; `_a` `1794919314` — boot-only fallback
-  (RTP error). Enforcing, RTP 5006, add-on auto, BT/пульт, recovery
-  sideload проверены. Рабочий `_b` `1794800321` сохранён вне слотов.
-- Release 23.2: OTA `1794960573` (1 758 217 372 Б, md5
-  `bcf8c3a099c18a29d924047a8c9612a4`, sha256
-  `f90f78fe…a55d`), security `2026-11-01`, releasekey, Enforcing;
-  ISO `lineage-23.2-20261118-UNOFFICIAL-x86_64_tv.iso` (см. release
-  bundle и `RELEASE.md`). Публикация — после `PUBLISH`.
-- Оба стенда: userdebug, SELinux Enforcing, release-keys, без шифрования
-  данных; `system.img` — 6,0 ГБ (content margin ~2,26 ГБ).
+- `intel` — production, `_b` build `1796023769` (bp4a, security
+  `2026-11-01`, YV12), `intel-generic`, Enforcing, RTP 5004, add-on;
+  `_a` — старый fallback (`1794703929`), не трогать.
+- `e3000n` — тестовый, `_a` `1796114381` (own-installer ISO), clean install
+  **PASS 2026-12-02**: Android 16, `sys.boot_completed=1`, SurfaceFlinger,
+  ADB, Enforcing, `amd-radeon`, `/hw`, RTP off, eth0. RC2 `1796190350` —
+  установка pending.
+- `S1156` (ECS H55H-M, i3-540 Ironlake) — Enforcing, профиль
+  `intel-ironlake` auto PASS; YouTube/Cobalt чёрный (EGL), Widevine V1
+  только overlay.
+- `1155` (Gigabyte H61M-DS2H, NVIDIA nouveau) — H.264/VP9/AV1 PASS
+  после YV12; GT9500/GT9600/GT730, USB-ETH; live-installer NVIDIA
+  виснет после GRUB (отдельная проблема).
+- `X751MJ` — `_b` `1795515244` + add-on; YV12-регрессия после установки
+  свежей сборки.
+- `1225b`/AMD C-60 — **не поддерживается**: SSE2-сборка `1795836423`
+  провалила ISA-аудит (`linker64`/prebuilt `libc++`), live probe only.
+- Release RC2: ISO `lineage-23.2-20261202-UNOFFICIAL-x86_64_tv.iso`, `2 620 305 408` Б, md5 `4771478aee312b54bd6015bdeea82cd1`,
+  sha256 `cf5a8cfaaa9e5fc366c0cd34e76820a055e9a18acf09444c5d1cc6f2942da630`; `system.efs` sha256 `352f6ee9d275e8b38027c2d90ce0d70a6e94f19b1f5a67dde0dc413caa2b8862`;
+  `install.sfs` md5 `dcccf0e0…`; security `2026-11-01`, release-keys.
+  OTA: `для RC2 не публиковалась (ISO доступен; OTA — отдельным шагом).`.
+- Все стенды: userdebug, SELinux Enforcing, release-keys, без шифрования;
+  `system.img` — 6,0 ГБ (файл 5 999 996 928 Б; внутри ext4 ~2,1 GiB
+  запаса по содержимому). Qcom-firmware удалён из x86_64-образа.
 - Recovery permissive (system/core `0004` + recovery `0003`/`0004`);
   normal boot Enforcing. Installer передаёт
   `androidboot.selinux=permissive` для recovery-пунктов.
-- Чистая установка ISO: **hardware e3000n PASS 2026-11-19** —
-  Calamares, GPT/слоты/GRUB, первый boot, `_a` clean + `_b` add-on,
-  Enforcing, recovery permissive, RTP 5006/тон, BT, add-on. QEMU/OVMF
-  для Android boot не показателен (виртуальный GPU: `avc denied`
-  graphics.allocator, system_server без `activity`).
-- Обязательность SSE4.2 не подтверждена (в работе).
-- Видео-путь для radeon: H.264 ≤ 720p через `c2.ffmpeg.h264` + VA-API.
-- WMS↔InputDispatcher focus desync после OTA на bp4a `1794711917`
-  не воспроизвёлся на стабильном boot; первый boot после OTA ещё
-  требует отдельной проверки. Workaround `wm size ±1` в сборке остаётся.
-- Delta OTA для add-on-устройств не поддерживается — публикуйте full.
-- Security 23.2 — `2026-11-01` (upstream `vendor/lineage` `1a4ed79a`);
-  pin `2026-10-01` удалён. `trunk_staging` (`2025-11-05`) не использовать.
-- `ro.build.fingerprint` остаётся `google/fugu/fugu:8.0.0` (унаследовано);
-  `user`-сборка и аудит release-флагов — отдельная задача.
-- microG — prebuilt `/system/app/MicroGGmsCore` в базовом образе, не
-  add-on; add-on ставит Play Store/YouTube/Widevine/NDK.
+- QEMU/OVMF для Android boot не показателен (виртуальный GPU:
+  `avc denied` graphics.allocator, system_server без `activity`);
+  safe graphics полезен, full boot не подтверждён.
+- Видео: YV12-фикс (libyuv + texture-cache); radeon — `c2.ffmpeg.h264`
+  + VA-API H.264 ≤720p; Intel/NVIDIA — штатные/software-декодеры.
+- WMS↔InputDispatcher focus desync после OTA: workaround `wm size ±1`;
+  первый boot после OTA проверять.
+- Delta OTA для add-on не поддерживается — публикуется full OTA.
+- Security 23.2 — `2026-11-01`; `trunk_staging` (`2025-11-05`) не
+  использовать. `ro.build.fingerprint` — `google/fugu/fugu:8.0.0`.
+- microG — prebuilt в базовом образе; add-on ставит Play Store/YouTube/
+  Widevine/NDK.
 
 `recovery$SLOT.img` на x86-схеме — это padded `ramdisk-recovery.img`
 (gzip cpio), а не `recovery.img`; иначе recovery уходит в kernel panic.

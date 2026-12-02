@@ -1,0 +1,58 @@
+# LOS-TV x86 23.2 RC2 — 2026-12-02
+
+> Статус: **RC2 опубликована** (код/ISO). OTA/JSON — см. раздел «Артефакты».
+> Production `intel` не перепрошивался; `_a` на нём — старый fallback.
+
+## Версия
+
+| Параметр | Значение |
+|---|---|
+| Продукт | LineageOS 23.2 / Android 16, `lineage_x86_64_tv` |
+| Build ID | `1796190350` |
+| Build date | 2026-12-02 |
+| Вариант | `userdebug`, release-keys, SELinux Enforcing |
+| Security patch | `2026-11-01` |
+| Installer | собственный live-rootfs (`installer/live-rootfs`), `install.sfs` md5 `dcccf0e0…` |
+| Snapshot | `@los-23-tv-rc2` (283) |
+| Helper | tag `los-tv-x86-23.2-r2` |
+| Device tree | branch/tag `los-tv-x86-23.2-rc2` (`923810c`) |
+| Aaropa | branch/tag `los-tv-x86-23.2-rc2` (`79dcb0c`) |
+| Manifest | `lineage_bass_android`, `los-tv-x86-23.2` |
+
+## Артефакты
+
+- ISO: `lineage-23.2-20261202-UNOFFICIAL-x86_64_tv.iso`,
+  `2 620 305 408` Б, md5 `4771478aee312b54bd6015bdeea82cd1`, sha256 `cf5a8cfaaa9e5fc366c0cd34e76820a055e9a18acf09444c5d1cc6f2942da630`.
+  URL: <https://atv.kacnep.ru/iso/lineage-23.2-20261202-UNOFFICIAL-x86_64_tv.iso>.
+- `system.efs`: sha256 `352f6ee9d275e8b38027c2d90ce0d70a6e94f19b1f5a67dde0dc413caa2b8862`.
+- `install.sfs`: 581 836 800 Б, md5 `dcccf0e0a253bf56a6233fd8d23bb54b`.
+- OTA: `для RC2 не публиковалась; ISO доступен, OTA — отдельным шагом.`.
+
+## Железо (проверено)
+
+| Стенд | Железо | Статус |
+|---|---|---|
+| `e3000n` | Gigabyte E3000N, AMD Kabini | own-installer `1796114381` clean install PASS; RC2 `1796190350` — установка pending |
+| `intel` | ASRock H81M-E, Haswell | `_b` `1796023769`, `intel-generic`, security `2026-11-01`, YV12 |
+| `S1156` | ECS H55H-M, i3-540 Ironlake | Enforcing, `intel-ironlake` auto PASS; видео Cobalt чёрное (EGL) |
+| `1155` | Gigabyte H61M-DS2H, NVIDIA nouveau | H.264/VP9/AV1 PASS после YV12; GT9500/GT9600/GT730 |
+| `X751MJ` | ASUS X751MJ, Bay Trail | `_b` `1795515244` + add-on; YV12-регрессия pending |
+| `1225b` | AMD C-60 | **не поддерживается**: SSE2-эксперимент FAIL (libc++/linker64) |
+
+## Что нового
+
+- Собственный installer/live-rootfs, `ota` с `.efs`, метка ISO = `ROOT=LABEL`.
+- `intel-ironlake` + capability `gpu.intel.ironlake`; HWC→allocator policy.
+- YV12→RGBA (libyuv) + сброс texture-cache — NVIDIA nouveau и Intel.
+- Widevine `drm-V1` в add-on; RTL8821AE D3cold reset + wifi-service.
+- Заголовок «Rebooting to recovery»; qcom-firmware −221 MiB.
+- Security patch `2026-11-01`.
+
+## Известные ограничения
+
+- `1225b`/C-60: SSE4.1/4.2 нет, `linker64` падает; live probe only.
+- S1156: YouTube/Cobalt чёрный (EGL), Widevine V1 только overlay.
+- 1155: live-installer виснет после GRUB; нужен `nomodeset`/логи.
+- X751MJ/1155/S1156 — не постоянные стенды, включаются по окну.
+- WMS↔InputDispatcher после OTA: workaround `wm size ±1`; первый boot после OTA проверять.
+- Delta OTA для add-on не поддерживается — только full.

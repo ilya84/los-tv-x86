@@ -6,6 +6,34 @@
 
 Формат: дата — этап — что сделано.
 
+## 2026-12-02 — RC2: собственный installer, hardware coverage, YV12
+
+- **Собственный installer/live-rootfs** (`installer/live-rootfs`):
+  `install.sfs` собирается из исходников (Devuan + Calamares + наше ядро
+  6.18.21-zenith+, 4860 модулей), без бинарного патчинга чужого SFS.
+  `ota` понимает `.efs`, live-каталоги `/source`,`/cdrom`,`/android`,`/data`,
+  метка ISO = `ROOT=LABEL` (`DISK_LABEL`).
+- **Clean install own-installer `1796114381` на e3000n — PASS** (AMD E2-3000/
+  Radeon R3): A/B `_a`, Android 16, `sys.boot_completed=1`, SurfaceFlinger,
+  ADB, Enforcing, профиль `amd-radeon`, `/hw`, RTP off. RC2 `1796190350`
+  (qcom −221 MiB) собран; его clean install — следующий шаг.
+- **Hardware profiles:** `intel-ironlake` (Gen5, PCI `8086:0042/0046/004a`)
+  + capability `gpu.intel.ironlake`, auto PASS на S1156 (ECS H55H-M,
+  i3-540); `intel-generic` больше не перехватывает Ironlake.
+- **YV12-фикс** (`frameworks/native`): YV12→RGBA через libyuv, сброс
+  texture-cache, 1×1 заглушка вместо fatal; NVIDIA nouveau (GT9500/
+  GT9600/GT730) и Ivy — H.264/VP9/AV1 без падения SurfaceFlinger.
+- **Прочее:** HWC→allocator policy для Enforcing на Gen5, Widevine
+  `drm-V1` в add-on, сброс RTL8821AE D3cold + `wifi-service`, заголовок
+  «reboot to recovery», qcom-firmware (−221 MiB) удалён из x86_64-образа.
+- **Стенды:** `intel` `_b` `1796023769` (security `2026-11-01`, YV12);
+  e3000n RC2; X751MJ (1795515244 + add-on); S1156 Ironlake; 1155 NVIDIA.
+  `1225b`/C-60 не поддерживается (SSE4.2).
+- Security patch `2026-11-01`; RC2 ISO `lineage-23.2-20261202-...iso`
+  2 620 305 408 Б, sha256 `cf5a8cfa…`; релизные теги —
+  `los-tv-x86-23.2-r2` (helper/device/aaropa), manifest —
+  `lineage_bass_android`.
+
 ## 2026-11-19 — hardware clean-install PASS (e3000n)
 
 - ISO `lineage-23.2-20261118-UNOFFICIAL-x86_64_tv.iso` установлен на

@@ -13,10 +13,18 @@ TV boxes: GRUB boot, A/B slots, Calamares ISO installer, a recovery-based
 add-on for Widevine L3 / NDK translation / Play Store, and full OTA updates
 over HTTPS with the LineageOS Updater.
 
+**RC2 (2026-12-02):** собственный installer/live-rootfs, hardware profiles,
+YV12-фикс видео, поддержка NVIDIA nouveau и пять протестированных платформ
+(AMD Kabini/radeon, Intel Haswell, Bay Trail, Ironlake Gen5, NVIDIA GT9500/730).
+
 ## Что умеет
 
-- **ISO-установщик** (Calamares) на базе x86-android порта, установка на
-  внутренний диск с A/B-слотами (`system_a/b.img`, kernel/initrd/recovery).
+- **ISO-установщик** (Calamares) с собственным live-rootfs, собираемым из
+  исходников (`installer/live-rootfs`), установка на внутренний диск с
+  A/B-слотами (`system_a/b.img`, kernel/initrd/recovery).
+- **Hardware profiles**: `amd-radeon`, `intel-valleyview`, `intel-ironlake`,
+  `generic-safe`, `virtio`; auto-выбор по fingerprint, safe graphics,
+  recovery/GRUB probe и `/hw` для отчётов.
 - **GRUB-меню**: основной пункт, Recovery (в т.ч. «Установить проприетарные
   компоненты»), ручной выбор слота, разрешение экрана, kmsg-лог; заголовок
   отражает запрошенный режим («(to Recovery)», «(to SideLoad)»), таймаут
@@ -34,9 +42,10 @@ over HTTPS with the LineageOS Updater.
 - **Плитка «Проприетарные компоненты»**: объяснение, QR-ссылки, `LINKS.txt`,
   фоновая загрузка образов (foreground-сервис, докачка, sha256), запуск
   установки, скрытие/возврат плитки.
-- **Видео на AMD/radeon**: `c2.ffmpeg.h264` + VA-API (без VPP/DRM-PRIME),
-  H.264 до 720p; на Intel включается штатный путь (все правки под
-  `*radeon*`, проверено на Gigabyte E3000N, паяный AMD E2).
+- **Видео**: H.264/VP9/AV1 через штатные/software-декодеры; на AMD/radeon —
+  `c2.ffmpeg.h264` + VA-API (H.264 до 720p), на Intel — штатный путь;
+  YV12-фикс в SurfaceFlinger/RenderEngine убирает падение на NVIDIA nouveau
+  (GT9500/GT9600/GT730) и повтор кадров.
 - **OTA**: полный A/B OTA в неактивный слот; после установки add-on
   восстанавливает компоненты на месте в активный слот. LineageOS Updater
   работает через HTTPS-JSON, поддерживает расписание (daily/weekly/monthly),
@@ -46,11 +55,11 @@ over HTTPS with the LineageOS Updater.
 
 ## Обновления
 
-Текущая release-сборка 23.2 — `1794960573` (2026-11-18):
+Текущая RC2-сборка — `1796190350` (2026-12-02):
 
-- OTA: <https://atv.kacnep.ru/ota/lineage_x86_64_tv-ota-full-1794960573.zip>
+- ISO: <https://atv.kacnep.ru/iso/lineage-23.2-20261202-UNOFFICIAL-x86_64_tv.iso>
+- OTA: для RC2 пока не публиковалась (см. `RELEASE.md`).
 - JSON для Updater: <https://atv.kacnep.ru/x86_64_tv.json>
-- ISO: <https://atv.kacnep.ru/iso/lineage-23.2-20261118-UNOFFICIAL-x86_64_tv.iso>
 
 OTA подписана собственными `release-keys` (CN `los-tv-x86`), payload
 `initrd,kernel,ramdisk-recovery,system`, сервер отдаёт `Range: bytes`.
@@ -67,15 +76,18 @@ boot остаётся Enforcing; installer дополнительно перед
 
 ## Железо (в данный момент)
 
-| Стенд | Железо | Роль | Сборка |
+| Стенд | Железо | Роль | Сборка / профиль |
 |---|---|---|---|
-| `intel` | ASRock H81M-E, Intel Haswell | production, постоянная эксплуатация | `_a` `1794703929`, release-keys |
-| `e3000n` | Gigabyte E3000N, AMD Kabini | тестовый стенд | `_b` `1794960573`, release-keys |
+| `intel` | ASRock H81M-E, Intel Haswell | production | `_b` `1796023769`, `intel-generic`, security `2026-11-01` |
+| `e3000n` | Gigabyte E3000N, AMD Kabini | тестовый | `_a` `1796114381` (clean install PASS), RC2 `1796190350` — установка pending |
+| `X751MJ` | ASUS X751MJ, Bay Trail | тестовый | `_b` `1795515244` + add-on, `intel-valleyview` |
+| `S1156` | ECS H55H-M, i3-540 Ironlake | тестовый | `1795899078` + `intel-ironlake`, Enforcing |
+| `1155` | Gigabyte H61M-DS2H, NVIDIA nouveau | тестовый | YV12-ISO, GT9500/GT9600/GT730, USB-ETH |
 
-Оба — x86_64, Android 16 / SDK 36, `userdebug`, `ro.debuggable=0`,
-SELinux Enforcing, 720p. Проверка правок — сначала на `e3000n`, затем на
-`intel`. `e3000n` `_a` — `1794919314` boot-only fallback (RTP error);
-рабочий откат `1794800321` сохранён вне слотов.
+Все — x86_64, Android 16 / SDK 36, `userdebug`, release-keys, SELinux
+Enforcing. `1225b` (AMD C-60) **не поддерживается**: нет SSE4.1/4.2,
+`linker64` падает до Android; live probe остаётся. Проверка правок —
+сначала на `e3000n`/тестовых стендах, production `intel` не ломать.
 
 ## Загрузка
 
@@ -87,24 +99,24 @@ GRUB (UEFI и BIOS), разделы `esp`, `cdrom` (boot + data), `system_a/b`,
 
 | Что | Где |
 |---|---|
-| Дерево устройства | `device/generic/x86_64_tv` (форк BlissOS x86_64_tablet) |
-| Initrd/установщик | `bootable/aaropa` |
-| Манифест | `lineage_bass_android`, ветка/тег `los-tv-x86-23.2` (upstream LineageOS; старая `lineage-23.2` сохранена) |
-| Патчи к остальным проектам | `patches/` + `scripts/apply-patches.sh`; release-тег helper `los-tv-x86-23.2` |
-| Оверлей Calamares | `installer/` |
+| Дерево устройства | `ilya84/android_device_generic_x86_64_tv`, ветка `los-tv-x86-23.2-rc2` (`758047e`/`923810c`) |
+| Initrd/установщик | `ilya84/bootable_aaropa`, ветка `los-tv-x86-23.2-rc2` (`79dcb0c`) |
+| Манифест | `lineage_bass_android`, ветка/тег `los-tv-x86-23.2` (upstream LineageOS) |
+| Патчи к остальным проектам | `patches/` + `scripts/apply-patches.sh`; helper-тег `los-tv-x86-23.2-r2` |
+| Оверлей Calamares | `installer/` (legacy) + `installer/live-rootfs/` |
 
 ## Статус и ограничения
 
 - Сборка **userdebug**, SELinux **Enforcing** проверен на `e3000n`
-  (чистая установка ISO и первый boot — **PASS 2026-11-19**) и Intel
-  H81M (2026-11-07); текущие сборки — release-keys,
-  `ro.build.tags=release-keys`; security patch `2026-11-01`.
+  (own-installer `1796114381` clean install — **PASS 2026-12-02**), `intel` H81M,
+  S1156 и 1155; RC2 `1796190350` — clean install pending; текущие сборки —
+  release-keys, security patch `2026-11-01`.
 - Шифрование данных не настроено. Recovery работает permissive
   (исключение только для recovery; normal boot — Enforcing).
-- `system.img` — 6,0 ГБ (фактический образ 5 999 996 928 Б, content
-  margin ~2,26 ГБ; file-vs-slot ~3 КиБ по конструкции образа).
-- Обязательность SSE4.2 не подтверждена окончательно; поддержка другого
-  железа — в работе.
+- `system.img` — 6,0 ГБ (файл 5 999 996 928 Б; внутри ext4 свободно
+  ~2,1 GiB для содержимого; file-vs-slot ~3 КиБ по конструкции).
+- Требуется x86_64 с SSE4.1/4.2 (Haswell/Bay Trail/Ironlake и новее);
+  SSE2-эксперимент для C-60 провалил ISA-аудит (prebuilt libc++/linker64).
 - После OTA возможен рассинхрон WMS↔InputDispatcher (ANR «no focused
   window» на первом key); в текущих сборках есть workaround через
   `display-fixups.sh` (`wm size ±1`), полноценный фикс в WMS — в работе.
@@ -126,3 +138,7 @@ core — Apache-2.0. Сторонние APK (F-Droid, microG, Jellyfin, VLC) н�
 ## Быстрый старт
 
 См. [BUILD.md](BUILD.md) и [CHANGELOG.md](CHANGELOG.md).
+
+## RC2 release notes
+
+См. [RELEASE-RC2.md](RELEASE-RC2.md).
