@@ -1,6 +1,8 @@
 # LOS-TV x86 23.2 RC2 — 2026-12-02
 
-> Статус: **RC2 опубликована** (код/ISO/OTA+JSON).
+> Статус: **RC2 опубликована** (код/ISO); OTA собрана, но публикация
+> приостановлена: sideload на e3000n дал ошибку `/sideload/package.zip`,
+> JSON возвращён на `1794703929`.
 > Production `intel` не перепрошивался; `_a` на нём — старый fallback.
 
 ## Версия
@@ -28,9 +30,9 @@
 - `system.efs`: sha256 `352f6ee9d275e8b38027c2d90ce0d70a6e94f19b1f5a67dde0dc413caa2b8862`.
 - `install.sfs`: 581 836 800 Б, md5 `dcccf0e0a253bf56a6233fd8d23bb54b`.
 - OTA: `lineage_x86_64_tv-ota-full-1796207640.zip`, 1 527 380 697 Б,
-  sha256 `c9937a4fd9e03c0eebc8a89eeafe61fa5e8344a686662bbd4580bc0784d1c60d`;
-  <https://atv.kacnep.ru/ota/lineage_x86_64_tv-ota-full-1796207640.zip>;
-  JSON Updater — <https://atv.kacnep.ru/x86_64_tv.json>.
+  sha256 `c9937a4fd9e03c0eebc8a89eeafe61fa5e8344a686662bbd4580bc0784d1c60d`
+  — **не публикуется**: sideload на e3000n завершился ошибкой
+  `/sideload/package.zip`; JSON Updater оставлен на `1794703929`.
 
 ## Железо (проверено)
 

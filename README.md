@@ -55,11 +55,13 @@ YV12-фикс видео, поддержка NVIDIA nouveau и пять прот
 
 ## Обновления
 
-Текущая RC2 (2026-12-02): ISO `1796190350`, OTA `1796207640`.
+Текущая RC2 (2026-12-02): ISO `1796190350`; OTA `1796207640` собрана, но
+публикация приостановлена — sideload на e3000n дал ошибку
+`/sideload/package.zip`, JSON пока остаётся на `1794703929`.
 
 - ISO: <https://atv.kacnep.ru/iso/lineage-23.2-20261202-UNOFFICIAL-x86_64_tv.iso>
-- OTA: <https://atv.kacnep.ru/ota/lineage_x86_64_tv-ota-full-1796207640.zip>
-- JSON для Updater: <https://atv.kacnep.ru/x86_64_tv.json>
+- OTA: не публикуется до разбора (файл `1796207640` лежит на сервере).
+- JSON для Updater: <https://atv.kacnep.ru/x86_64_tv.json> (старый `1794703929`)
 
 OTA подписана собственными `release-keys` (CN `los-tv-x86`), payload
 `initrd,kernel,ramdisk-recovery,system`, сервер отдаёт `Range: bytes`.
