@@ -101,7 +101,7 @@ GRUB (UEFI и BIOS), разделы `esp`, `cdrom` (boot + data), `system_a/b`,
 |---|---|
 | Дерево устройства | `ilya84/android_device_generic_x86_64_tv`, ветка `los-tv-x86-23.2-rc2` (`758047e`/`923810c`) |
 | Initrd/установщик | `ilya84/bootable_aaropa`, ветка `los-tv-x86-23.2-rc2` (`79dcb0c`) |
-| Манифест | `lineage_bass_android`, ветка/тег `los-tv-x86-23.2` (upstream LineageOS) |
+| Манифест | `ilya84/lineage_bass_android`, ветка/тег `los-tv-x86-23.2-rc2` / `los-tv-x86-23.2-r2` |
 | Патчи к остальным проектам | `patches/` + `scripts/apply-patches.sh`; helper-тег `los-tv-x86-23.2-r2` |
 | Оверлей Calamares | `installer/` (legacy) + `installer/live-rootfs/` |
 
@@ -138,7 +138,3 @@ core — Apache-2.0. Сторонние APK (F-Droid, microG, Jellyfin, VLC) н�
 ## Быстрый старт
 
 См. [BUILD.md](BUILD.md) и [CHANGELOG.md](CHANGELOG.md).
-
-## RC2 release notes
-
-См. [RELEASE-RC2.md](RELEASE-RC2.md).

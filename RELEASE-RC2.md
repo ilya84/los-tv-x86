@@ -17,7 +17,7 @@
 | Helper | tag `los-tv-x86-23.2-r2` |
 | Device tree | branch/tag `los-tv-x86-23.2-rc2` (`923810c`) |
 | Aaropa | branch/tag `los-tv-x86-23.2-rc2` (`79dcb0c`) |
-| Manifest | `lineage_bass_android`, `los-tv-x86-23.2` |
+| Manifest | `ilya84/lineage_bass_android`, branch/tag `los-tv-x86-23.2-rc2` / `los-tv-x86-23.2-r2` |
 
 ## Артефакты
 

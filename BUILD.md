@@ -17,7 +17,7 @@ git clone https://github.com/ilya84/los-tv-x86 ~/los-tv-x86
 
 # 2. Дерево + qcom-исключение ДО первого sync
 mkdir -p ~/android/los-tv-23-clean && cd ~/android/los-tv-23-clean
-repo init -u https://github.com/ilya84/lineage_bass_android.git -b los-tv-x86-23.2
+repo init -u https://github.com/ilya84/lineage_bass_android.git -b los-tv-x86-23.2-rc2
 mkdir -p .repo/local_manifests
 cp ~/los-tv-x86/manifest/05-remove-qcom.xml .repo/local_manifests/
 repo sync -j8
@@ -70,13 +70,15 @@ export SKIP_AG_DOWNLOADS=true
 
 ```sh
 mkdir -p ~/android/los-tv-23-clean && cd ~/android/los-tv-23-clean
-repo init -u https://github.com/ilya84/lineage_bass_android.git -b los-tv-x86-23.2
+repo init -u https://github.com/ilya84/lineage_bass_android.git -b los-tv-x86-23.2-rc2
 mkdir -p .repo/local_manifests
 cp ~/los-tv-x86/manifest/05-remove-qcom.xml .repo/local_manifests/
 repo sync -j8
 ```
 
-`05-remove-qcom.xml` убирает ARM-платформенные qcom HAL’ы, которые не
+Ветка/тег `los-tv-x86-23.2-rc2`/`los-tv-x86-23.2-r2` — источник RC2
+2026-12-02 с закреплёнными device tree/aaropa. `05-remove-qcom.xml` убирает
+ARM-платформенные qcom HAL’ы, которые не
 нужны x86-ТВ; без него чистый sync притащит их обратно. Результат
 release-манифеста: **1123 проекта, qcom = 0**. Для 24.0 список надо
 перегенерировать.

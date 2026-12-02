@@ -31,8 +31,8 @@
   `1225b`/C-60 не поддерживается (SSE4.2).
 - Security patch `2026-11-01`; RC2 ISO `lineage-23.2-20261202-...iso`
   2 620 305 408 Б, sha256 `cf5a8cfa…`; релизные теги —
-  `los-tv-x86-23.2-r2` (helper/device/aaropa), manifest —
-  `lineage_bass_android`.
+  `los-tv-x86-23.2-r2` (helper/device/aaropa/manifest), manifest branch —
+  `lineage_bass_android` `los-tv-x86-23.2-rc2`.
 
 ## 2026-11-19 — hardware clean-install PASS (e3000n)
 
