@@ -1,0 +1,34 @@
+From 88f510f0fbc551b9cb9671eba959b8b37752e305 Mon Sep 17 00:00:00 2001
+From: ilya84 <kacnep.0000@gmail.com>
+Date: Sat, 5 Dec 2026 20:32:20 +1000
+Subject: [PATCH] x86_64_tv: force ALC255 Master/Speaker/Auto-Mute after boot
+
+---
+ init.sh | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+diff --git a/init.sh b/init.sh
+index 5376b95..151c421 100644
+--- a/init.sh
++++ b/init.sh
+@@ -318,6 +318,20 @@ function init_hal_audio_bootcomplete()
+ 		# 3. Store everything into /data/vendor/asound.state
+ 		alsa_ctl store
+ 	fi
++
++	# ALC255 (Acer E5-573G): the alc255-acer model leaves Master muted and
++	# Auto-Mute enabled at boot; force the analog speaker path on.
++	for c in $(grep '\[.*\]' /proc/asound/cards | awk '{print $1}'); do
++		if [ -r "/proc/asound/card$c/codec#0" ] && \
++		   grep -q 'ALC255' "/proc/asound/card$c/codec#0"; then
++			alsa_amixer -c $c set Master on
++			alsa_amixer -c $c set Master 100%
++			alsa_amixer -c $c set Speaker on
++			alsa_amixer -c $c set Speaker 100%
++			alsa_amixer -c $c set Headphone on
++			alsa_amixer -c $c set 'Auto-Mute Mode' Disabled
++		fi
++	done
+ }
+ 
+ function init_hal_bluetooth()

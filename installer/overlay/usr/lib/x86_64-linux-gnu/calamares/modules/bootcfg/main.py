@@ -99,6 +99,11 @@ def run():
     base_cmdline = open("/cdrom/cmdline.txt", "r").readline().strip()
     cmdline = (base_cmdline + " " + options).replace('\n', ' ').strip()
 
+    # Acer E5-573G / ALC255: without the model quirk the internal
+    # speaker amp stays muted in Linux/Android.
+    if pci_has_intel_broadwell() and "snd_hda_intel.model=" not in cmdline:
+        cmdline += " snd_hda_intel.model=alc255-acer"
+
     bootloader = os.environ.get("BOOTLOADER", "grub").lower()
     if bootloader == "grub":
         if libcalamares.job.configuration.get("grub_bootcfg", None) is None:
