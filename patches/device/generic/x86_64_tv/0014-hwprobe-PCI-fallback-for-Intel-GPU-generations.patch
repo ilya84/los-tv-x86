@@ -1,0 +1,46 @@
+From cca8af5c511dae3cc3b8bbf466823d4573de310c Mon Sep 17 00:00:00 2001
+From: ilya84 <kacnep.0000@gmail.com>
+Date: Sat, 5 Dec 2026 07:29:24 +1000
+Subject: [PATCH] hwprobe: PCI fallback for Intel GPU generations
+
+---
+ hwprofiles/hwprobe.sh | 26 ++++++++++++++++++++------
+ 1 file changed, 20 insertions(+), 6 deletions(-)
+
+diff --git a/hwprofiles/hwprobe.sh b/hwprofiles/hwprobe.sh
+index 43efd29..a8ff0d3 100755
+--- a/hwprofiles/hwprobe.sh
++++ b/hwprofiles/hwprobe.sh
+@@ -538,12 +538,26 @@ collect_pci() {
+             0x1af4) add_cap "virtio" ;;
+         esac
+         # PCI fallback for probe environments that do not load the DRM driver
+-        # yet: a virtio display device still means gpu.virtio is present.
+-        if [ "$_vendor" = "0x1af4" ]; then
+-            case "$_class" in
+-                0x03*) add_cap "gpu.virtio" ;;
+-            esac
+-        fi
++        # yet: identify GPU by PCI ID (also covers Broadwell before i915
++        # populates /sys/class/drm).
++        case "$_class" in
++            0x03*)
++                case "$_vendor:$_dshort" in
++                    0x8086:0f31|0x8086:0f32|0x8086:0f33)
++                        add_cap "gpu.intel"; add_cap "gpu.intel.baytrail" ;;
++                    0x8086:1616|0x8086:161e|0x8086:1626)
++                        add_cap "gpu.intel"; add_cap "gpu.intel.broadwell" ;;
++                    0x8086:0042|0x8086:0046|0x8086:004a)
++                        add_cap "gpu.intel"; add_cap "gpu.intel.ironlake" ;;
++                    0x8086:*)
++                        add_cap "gpu.intel" ;;
++                    0x10de:*)
++                        add_cap "gpu.nouveau" ;;
++                    0x1af4:*)
++                        add_cap "gpu.virtio" ;;
++                esac
++                ;;
++        esac
+     done
+     if [ -s "$WORK/pci_all.tsv" ]; then
+         awk -F '\t' '

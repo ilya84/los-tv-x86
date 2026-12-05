@@ -1,0 +1,25 @@
+From afab1b129e2d2d767ae1d08330fff1d57d257a72 Mon Sep 17 00:00:00 2001
+From: ilya84 <kacnep.0000@gmail.com>
+Date: Fri, 4 Dec 2026 10:44:45 +1000
+Subject: [PATCH] TvSettings: keep saved network when wizard exits before
+ connect
+
+---
+ .../android/tv/settings/connectivity/setup/ConnectState.java  | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/Settings/src/com/android/tv/settings/connectivity/setup/ConnectState.java b/Settings/src/com/android/tv/settings/connectivity/setup/ConnectState.java
+index 2eb6f54a5..421b37794 100644
+--- a/Settings/src/com/android/tv/settings/connectivity/setup/ConnectState.java
++++ b/Settings/src/com/android/tv/settings/connectivity/setup/ConnectState.java
+@@ -197,7 +197,9 @@ public class ConnectState implements State {
+ 
+         @Override
+         public void onDestroy() {
+-            if (!mConnectSucceeded) {
++            // Do not tear down a network that was saved but whose connect never
++            // started (e.g. the scan-based WifiEntry was not available yet).
++            if (!mConnectSucceeded && (!mSaveComplete || mStartedConnect)) {
+                 mWifiManager.disconnect();
+             }
+ 

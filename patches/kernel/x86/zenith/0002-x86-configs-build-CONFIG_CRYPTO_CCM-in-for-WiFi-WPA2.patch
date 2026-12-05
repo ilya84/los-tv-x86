@@ -1,0 +1,36 @@
+From c08eaaa224e4a4436d86171feb522b3e2dd1bd92 Mon Sep 17 00:00:00 2001
+From: ilya84 <kacnep.0000@gmail.com>
+Date: Fri, 4 Dec 2026 10:16:56 +1000
+Subject: [PATCH] x86 configs: build CONFIG_CRYPTO_CCM in for WiFi WPA2
+
+---
+ arch/x86/configs/android-x86_64_defconfig | 2 +-
+ arch/x86/configs/android-x86_defconfig    | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/arch/x86/configs/android-x86_64_defconfig b/arch/x86/configs/android-x86_64_defconfig
+index 95201d7463e8..9a81485627ca 100644
+--- a/arch/x86/configs/android-x86_64_defconfig
++++ b/arch/x86/configs/android-x86_64_defconfig
+@@ -11626,7 +11626,7 @@ CONFIG_CRYPTO_NHPOLY1305=y
+ #
+ # CONFIG_CRYPTO_AEGIS128 is not set
+ CONFIG_CRYPTO_CHACHA20POLY1305=y
+-CONFIG_CRYPTO_CCM=m
++CONFIG_CRYPTO_CCM=y
+ CONFIG_CRYPTO_GCM=y
+ CONFIG_CRYPTO_GENIV=y
+ CONFIG_CRYPTO_SEQIV=y
+diff --git a/arch/x86/configs/android-x86_defconfig b/arch/x86/configs/android-x86_defconfig
+index a48b84091054..ddbd2229ea3b 100644
+--- a/arch/x86/configs/android-x86_defconfig
++++ b/arch/x86/configs/android-x86_defconfig
+@@ -8750,7 +8750,7 @@ CONFIG_CRYPTO_ECDH=m
+ #
+ # Authenticated Encryption with Associated Data
+ #
+-CONFIG_CRYPTO_CCM=m
++CONFIG_CRYPTO_CCM=y
+ CONFIG_CRYPTO_GCM=y
+ CONFIG_CRYPTO_CHACHA20POLY1305=m
+ # CONFIG_CRYPTO_AEGIS128 is not set

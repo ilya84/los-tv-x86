@@ -1,0 +1,30 @@
+From 88863e32ac2c1aeed88b1a1012909222decca02f Mon Sep 17 00:00:00 2001
+From: ilya84 <kacnep.0000@gmail.com>
+Date: Fri, 4 Dec 2026 10:16:56 +1000
+Subject: [PATCH] ClientModeImpl: allow user-selected connect without network
+ request
+
+Change-Id: Iceac50c62ef4668b243128147cb9593d8b22fbfd
+---
+ service/java/com/android/server/wifi/ClientModeImpl.java | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/service/java/com/android/server/wifi/ClientModeImpl.java b/service/java/com/android/server/wifi/ClientModeImpl.java
+index 9291973c00..18cbd35a5a 100644
+--- a/service/java/com/android/server/wifi/ClientModeImpl.java
++++ b/service/java/com/android/server/wifi/ClientModeImpl.java
+@@ -4851,7 +4851,13 @@ public class ClientModeImpl extends StateMachine implements ClientMode {
+                     // should no longer be in lingering mode.
+                     mClientModeManager.setShouldReduceNetworkScore(false);
+ 
+-                    if (!hasConnectionRequests()) {
++                    // Explicit user-selected connect (Settings / NETWORK_SETTINGS
++                    // caller) is allowed to proceed even when no generic network
++                    // request is currently registered. Without this, TV Settings
++                    // connect bails with "no requests and not connected" before
++                    // supplicant association on images where ConnectivityService
++                    // has no WiFi request.
++                    if (!hasConnectionRequests() && !mIsUserSelected) {
+                         if (mNetworkAgent == null) {
+                             loge("CMD_START_CONNECT but no requests and not connected,"
+                                     + " bailing");

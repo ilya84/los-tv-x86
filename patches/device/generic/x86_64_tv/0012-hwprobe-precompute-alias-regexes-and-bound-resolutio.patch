@@ -1,0 +1,45 @@
+From 0b6a749ef0a7e813cf4c14254f95ee6485333683 Mon Sep 17 00:00:00 2001
+From: ilya84 <kacnep.0000@gmail.com>
+Date: Fri, 4 Dec 2026 22:56:06 +1000
+Subject: [PATCH] hwprobe: precompute alias regexes and bound resolution
+
+---
+ hwprofiles/hwprobe.sh | 9 ++++++---
+ 1 file changed, 6 insertions(+), 3 deletions(-)
+
+diff --git a/hwprofiles/hwprobe.sh b/hwprofiles/hwprobe.sh
+index ee3235a..6fe0a69 100755
+--- a/hwprofiles/hwprobe.sh
++++ b/hwprofiles/hwprobe.sh
+@@ -1375,7 +1375,9 @@ collect_modaliases() {
+         # Resolve without loading modules.  First matching alias wins, as in
+         # libkmod.  Alias files are whitespace-separated; modalias.list lines
+         # are "<modalias>\t<device>".
+-        awk '
++        _tmo=
++        have timeout && _tmo="timeout 30"
++        $_tmo awk '
+             function glob2re(g,   i, n, c, c2, out, cls) {
+                 out = ""; n = length(g); i = 1
+                 while (i <= n) {
+@@ -1406,17 +1408,18 @@ collect_modaliases() {
+                 # Kernel alias files use lowercase hex; sysfs modalias may
+                 # use uppercase hex.  Match case-insensitively.
+                 pat[np] = tolower($2)
++                re[np] = glob2re(pat[np])
+                 mod[np] = $3
+                 next
+             }
+             {
+                 m = $1; dev = $2; found = ""; ml = tolower(m)
+                 for (i = 1; i <= np; i++) {
+-                    if (ml ~ glob2re(pat[i])) { found = mod[i]; break }
++                    if (ml ~ re[i]) { found = mod[i]; break }
+                 }
+                 printf "%s\t%s\t%s\n", m, dev, (found == "" ? "-" : found)
+             }
+-        ' "$WORK/aliases.combined" "$WORK/modalias.list" > "$WORK/modalias.resolved" 2>/dev/null
++        ' "$WORK/aliases.combined" "$WORK/modalias.list" > "$WORK/modalias.resolved" 2>/dev/null || true
+         _n=0
+         while IFS='	' read -r _m _dev _mod; do
+             [ -n "$_m" ] || continue

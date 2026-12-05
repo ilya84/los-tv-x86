@@ -1,0 +1,72 @@
+From 0698862e9847e5ac0c5e0949b2685561ee7df1d9 Mon Sep 17 00:00:00 2001
+From: ilya84 <kacnep.0000@gmail.com>
+Date: Sat, 5 Dec 2026 10:25:42 +1000
+Subject: [PATCH] wifi: do not disconnect an actually connected network on back
+
+---
+ .../connectivity/setup/ConnectState.java      | 31 ++++++++++++++++---
+ 1 file changed, 27 insertions(+), 4 deletions(-)
+
+diff --git a/Settings/src/com/android/tv/settings/connectivity/setup/ConnectState.java b/Settings/src/com/android/tv/settings/connectivity/setup/ConnectState.java
+index 421b37794..fb2722e7e 100644
+--- a/Settings/src/com/android/tv/settings/connectivity/setup/ConnectState.java
++++ b/Settings/src/com/android/tv/settings/connectivity/setup/ConnectState.java
+@@ -28,6 +28,8 @@ import android.net.ConnectivityManager;
+ import android.net.wifi.WifiConfiguration;
+ import android.net.wifi.WifiConfiguration.NetworkSelectionStatus;
+ import android.net.wifi.WifiManager;
++import android.net.wifi.WifiInfo;
++import android.net.wifi.SupplicantState;
+ import android.os.Bundle;
+ import android.os.Handler;
+ import android.os.Message;
+@@ -197,9 +199,11 @@ public class ConnectState implements State {
+ 
+         @Override
+         public void onDestroy() {
+-            // Do not tear down a network that was saved but whose connect never
+-            // started (e.g. the scan-based WifiEntry was not available yet).
+-            if (!mConnectSucceeded && (!mSaveComplete || mStartedConnect)) {
++            // Do not tear down a network that is actually connected.  The
++            // WifiEntry callback can be lost when the entry is replaced right
++            // after save; in that case the UI would otherwise disconnect a
++            // perfectly working connection on back/timeout.
++            if (!isNetworkConnected() && (!mSaveComplete || mStartedConnect)) {
+                 mWifiManager.disconnect();
+             }
+ 
+@@ -268,6 +272,13 @@ public class ConnectState implements State {
+                     return;
+                 }
+ 
++                // The WifiEntry callback may report failure for a stale entry
++                // even though the saved configuration is already connected.
++                if (isNetworkConnected()) {
++                    connectSucceeded();
++                    return;
++                }
++
+                 // Diagnose failure based on current WifiConfiguration.
+                 WifiConfiguration configuration = null;
+                 for (WifiConfiguration config : mWifiManager.getConfiguredNetworks()) {
+@@ -349,7 +360,19 @@ public class ConnectState implements State {
+         }
+ 
+         private boolean isNetworkConnected() {
+-            return mConnectSucceeded;
++            if (mConnectSucceeded) {
++                return true;
++            }
++            WifiInfo info = mWifiManager.getConnectionInfo();
++            if (info == null || info.getSupplicantState() != SupplicantState.COMPLETED) {
++                return false;
++            }
++            String ssid = info.getSSID();
++            if (TextUtils.isEmpty(ssid) || "<unknown ssid>".equals(ssid)) {
++                return false;
++            }
++            return mWifiConfiguration == null
++                    || TextUtils.equals(ssid, mWifiConfiguration.SSID);
+         }
+ 
+         private void postTimeout() {

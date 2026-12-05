@@ -1,0 +1,28 @@
+From 9aca90010eead13f6adfe8389213d00bba89a873 Mon Sep 17 00:00:00 2001
+From: ilya84 <kacnep.0000@gmail.com>
+Date: Sat, 5 Dec 2026 00:13:05 +1000
+Subject: [PATCH] nouveau: skip GeForce 920M (10de:1299) probe crash
+
+---
+ drivers/gpu/drm/nouveau/nouveau_drm.c | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/drivers/gpu/drm/nouveau/nouveau_drm.c b/drivers/gpu/drm/nouveau/nouveau_drm.c
+index 05a7d514237a..e2bc95b394fc 100644
+--- a/drivers/gpu/drm/nouveau/nouveau_drm.c
++++ b/drivers/gpu/drm/nouveau/nouveau_drm.c
+@@ -861,6 +861,14 @@ static int nouveau_drm_probe(struct pci_dev *pdev,
+ 	const struct drm_format_info *format;
+ 	int ret;
+ 
++	/* Acer E5-573G (GK208B / GeForce 920M, 10de:1299): nouveau probe
++	 * crashes in finit_module on this platform.  The Intel iGPU is used
++	 * for display; skip the dGPU until the probe failure is understood. */
++	if (pdev->device == 0x1299) {
++		pr_info("nouveau: skipping GeForce 920M (10de:1299) - known probe crash\n");
++		return -ENODEV;
++	}
++
+ 	if (vga_switcheroo_client_probe_defer(pdev))
+ 		return -EPROBE_DEFER;
+ 

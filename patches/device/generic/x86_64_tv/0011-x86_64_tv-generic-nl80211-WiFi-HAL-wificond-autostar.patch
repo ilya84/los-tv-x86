@@ -1,0 +1,81 @@
+From c72ffa5e0de968de632bb0c9e42bcd482574b75e Mon Sep 17 00:00:00 2001
+From: ilya84 <kacnep.0000@gmail.com>
+Date: Fri, 4 Dec 2026 10:16:55 +1000
+Subject: [PATCH] x86_64_tv: generic nl80211 WiFi HAL, wificond autostart, CCM
+ fallback
+
+---
+ lineage_x86_64_tv.mk                | 9 +++++++++
+ sepolicy/vendor/hal_wifi_default.te | 6 ++++++
+ wifi/load-ccm.sh                    | 6 ++++++
+ wifi/vendor_hals/wifi_hal.xml       | 7 +++++++
+ wifi/wificond-start.rc              | 3 +++
+ 5 files changed, 31 insertions(+)
+ create mode 100644 sepolicy/vendor/hal_wifi_default.te
+ create mode 100755 wifi/load-ccm.sh
+ create mode 100644 wifi/vendor_hals/wifi_hal.xml
+ create mode 100644 wifi/wificond-start.rc
+
+diff --git a/lineage_x86_64_tv.mk b/lineage_x86_64_tv.mk
+index 783193e..abfa846 100644
+--- a/lineage_x86_64_tv.mk
++++ b/lineage_x86_64_tv.mk
+@@ -89,3 +89,12 @@ PRODUCT_PACKAGES := $(filter-out \
+     TeleService \
+     Contacts \
+     DeskClock,$(PRODUCT_PACKAGES))
++
++PRODUCT_SOONG_NAMESPACES += device/generic/goldfish
++
++# Generic nl80211 WiFi HAL (ath9k/ath10k/iwlwifi/rtw88/mt76/...)
++PRODUCT_PACKAGES += libwifi-hal-generic
++PRODUCT_COPY_FILES += \
++    device/generic/x86_64_tv/wifi/vendor_hals/wifi_hal.xml:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/vendor_hals/wifi_hal.xml \
++    device/generic/x86_64_tv/wifi/wificond-start.rc:$(TARGET_COPY_OUT_SYSTEM)/etc/init/wificond-start.rc
++PRODUCT_COPY_FILES += device/generic/x86_64_tv/wifi/load-ccm.sh:$(TARGET_COPY_OUT_SYSTEM)/bin/load-ccm.sh
+diff --git a/sepolicy/vendor/hal_wifi_default.te b/sepolicy/vendor/hal_wifi_default.te
+new file mode 100644
+index 0000000..a001c34
+--- /dev/null
++++ b/sepolicy/vendor/hal_wifi_default.te
+@@ -0,0 +1,6 @@
++# Generic nl80211 WiFi HAL (libwifi-hal-generic) uses NETLINK_ROUTE to
++# query/create the station interface before handing it to wificond.
++allow hal_wifi_default self:netlink_route_socket {
++    create bind getattr setopt read write
++    nlmsg_read nlmsg_write
++};
+diff --git a/wifi/load-ccm.sh b/wifi/load-ccm.sh
+new file mode 100755
+index 0000000..4d73a32
+--- /dev/null
++++ b/wifi/load-ccm.sh
+@@ -0,0 +1,6 @@
++#!/system/bin/sh
++# WiFi WPA2/CCMP needs crypto ccm(aes). The image builds it as a module;
++# load it early because crypto autoload (/lib/modules) is not reliable here.
++m=/system/lib/modules/$(uname -r)/kernel/crypto/ccm.ko
++[ -e "$m" ] && insmod "$m" 2>/dev/null
++exit 0
+diff --git a/wifi/vendor_hals/wifi_hal.xml b/wifi/vendor_hals/wifi_hal.xml
+new file mode 100644
+index 0000000..c065574
+--- /dev/null
++++ b/wifi/vendor_hals/wifi_hal.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<!-- Generic nl80211 legacy WiFi HAL: supports ath9k/ath10k/ath11k,
++     iwlwifi, rtw88/rtw89, mt76 and other mac80211 drivers. -->
++<WifiVendorHal version="1">
++    <path>/vendor/lib64/libwifi-hal-generic.so</path>
++    <primary>1</primary>
++</WifiVendorHal>
+diff --git a/wifi/wificond-start.rc b/wifi/wificond-start.rc
+new file mode 100644
+index 0000000..cd2cd38
+--- /dev/null
++++ b/wifi/wificond-start.rc
+@@ -0,0 +1,3 @@
++on boot
++    exec -- /system/bin/load-ccm.sh
++    start wificond

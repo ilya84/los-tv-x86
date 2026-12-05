@@ -1,0 +1,60 @@
+From 8531bdad433c4a995fc16e9a53e27b57944408d8 Mon Sep 17 00:00:00 2001
+From: ilya84 <kacnep.0000@gmail.com>
+Date: Fri, 4 Dec 2026 10:51:38 +1000
+Subject: [PATCH] wificond: retry/abort scans blocked by EBUSY
+
+Change-Id: I29e1bfb88fd21db84e0958159583e22c6f4daea9
+---
+ scanning/scanner_impl.cpp | 30 +++++++++++++++++++++++++++---
+ 1 file changed, 27 insertions(+), 3 deletions(-)
+
+diff --git a/scanning/scanner_impl.cpp b/scanning/scanner_impl.cpp
+index e89fff4..787787a 100644
+--- a/scanning/scanner_impl.cpp
++++ b/scanning/scanner_impl.cpp
+@@ -16,8 +16,10 @@
+ 
+ #include "wificond/scanning/scanner_impl.h"
+ 
++#include <cerrno>
+ #include <set>
+ #include <string>
++#include <unistd.h>
+ #include <vector>
+ 
+ #include <android-base/logging.h>
+@@ -203,9 +205,31 @@ Status ScannerImpl::scanRequest(const SingleScanSettings& scan_settings,
+   }
+ 
+   int error_code = 0;
+-  if (!scan_utils_->Scan(interface_index_, request_random_mac, scan_type,
+-                         scan_settings.enable_6ghz_rnr_, ssids, freqs,
+-                         scan_settings.vendor_ies_, &error_code)) {
++  bool scan_success = false;
++  // The first scan after boot can race with a scan started by another client
++  // (or a stuck driver scan) and fail with EBUSY. Retry with a short backoff
++  // and abort the stale scan before the last attempt instead of leaving the
++  // framework without scan results for minutes.
++  constexpr int kMaxScanAttempts = 4;
++  for (int attempt = 0; attempt < kMaxScanAttempts; ++attempt) {
++    error_code = 0;
++    if (scan_utils_->Scan(interface_index_, request_random_mac, scan_type,
++                          scan_settings.enable_6ghz_rnr_, ssids, freqs,
++                          scan_settings.vendor_ies_, &error_code)) {
++      scan_success = true;
++      break;
++    }
++    if (error_code != EBUSY) {
++      break;
++    }
++    if (attempt == 2) {
++      LOG(WARNING) << "Scan busy, aborting previous scan and retrying";
++      scan_utils_->AbortScan(interface_index_);
++      scan_started_ = false;
++    }
++    usleep((attempt + 1) * 200 * 1000);
++  }
++  if (!scan_success) {
+     if (error_code == ENODEV) {
+         nodev_counter_ ++;
+         LOG(WARNING) << "Scan failed with error=nodev. counter=" << nodev_counter_;

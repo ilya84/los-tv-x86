@@ -1,0 +1,60 @@
+From 1f949b851ba5b9646d026861ea80c57f1403b888 Mon Sep 17 00:00:00 2001
+From: ilya84 <kacnep.0000@gmail.com>
+Date: Sat, 5 Dec 2026 00:13:05 +1000
+Subject: [PATCH] x86_64_tv: Broadwell safe profile and capability
+
+---
+ hwprofiles/hwprobe.sh                         |  2 ++
+ hwprofiles/profiles/intel-broadwell-safe.json | 30 +++++++++++++++++++
+ 2 files changed, 32 insertions(+)
+ create mode 100644 hwprofiles/profiles/intel-broadwell-safe.json
+
+diff --git a/hwprofiles/hwprobe.sh b/hwprofiles/hwprobe.sh
+index 6fe0a69..43efd29 100755
+--- a/hwprofiles/hwprobe.sh
++++ b/hwprofiles/hwprobe.sh
+@@ -645,6 +645,8 @@ collect_gpu_drm() {
+             # drmfb composer + gbm allocator on Android 16.
+             case "$_d" in
+                 0x0f31|0x0f32|0x0f33) add_cap "gpu.intel.baytrail" ;;
++                # Intel Broadwell (Acer E5-573G, HD5500)
++                0x1616|0x161e|0x1626) add_cap "gpu.intel.broadwell" ;;
+                 # Ironlake / Gen5 (S1156 ECS H55H-M, 8086:0042)
+                 0x0042|0x0046|0x004a) add_cap "gpu.intel.ironlake" ;;
+             esac
+diff --git a/hwprofiles/profiles/intel-broadwell-safe.json b/hwprofiles/profiles/intel-broadwell-safe.json
+new file mode 100644
+index 0000000..7d5d337
+--- /dev/null
++++ b/hwprofiles/profiles/intel-broadwell-safe.json
+@@ -0,0 +1,30 @@
++{
++  "schema": "los-tv.hwprofile/1",
++  "id": "intel-broadwell-safe",
++  "name": "Intel Broadwell (safe HWC 2.1)",
++  "version": "1.0.0",
++  "priority": 55,
++  "base_min": "23.2-rc2",
++  "base_max": "23.2.x",
++  "kernel_abi": "6.18-x86_64",
++  "arch": "x86_64",
++  "match": {
++    "capabilities_all": ["gpu.intel.broadwell"],
++    "capabilities_any": [],
++    "capabilities_none": []
++  },
++  "capabilities": ["gpu.intel", "gpu.intel.broadwell", "audio.hda", "display.edp", "boot.uefi"],
++  "hal": {
++    "graphics.allocator": "gbm",
++    "graphics.composer": "fbdev",
++    "video.accel": "none",
++    "audio.primary": "hda"
++  },
++  "display": {"preferred": "1366x768", "density": 213},
++  "quirks": ["software-composer"],
++  "warnings": ["Broadwell + HWC 2.4 race on Acer E5-573G: safe composer 2.1 until fixed"],
++  "conflicts": [],
++  "comments": "Acer E5-573G (i3-5005U/HD5500, 8086:1616): HWC 2.4 starts after SurfaceFlinger -> RefreshRateSelector abort. Use fbdev clone + gbm (same as generic-safe) until composer startup is fixed.",
++  "backend": {"GRALLOC": "gbm", "HWC_HIDL": "default-2.1", "HWACCEL": "0"},
++  "actions": []
++}
