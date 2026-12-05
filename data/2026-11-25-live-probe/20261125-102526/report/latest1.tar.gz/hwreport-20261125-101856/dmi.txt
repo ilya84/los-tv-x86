@@ -1,0 +1,20 @@
+# DMI/SMBIOS fields (serials/UUIDs redacted unless --full)
+# key: value
+sys_vendor: QEMU
+product_name: Standard PC (i440FX + PIIX, 1996)
+product_version: pc-i440fx-11.0
+product_serial: unavailable
+product_uuid: unavailable
+board_vendor: unavailable
+board_name: unavailable
+board_version: unavailable
+board_serial: unavailable
+bios_vendor: SeaBIOS
+bios_version: rel-1.17.0-0-gb52ca86e094d-prebuilt.qemu.org
+bios_date: 04/01/2014
+chassis_vendor: QEMU
+chassis_type: 1
+chassis_serial: unavailable
+chassis_version: pc-i440fx-11.0
+product_family: unavailable
+product_sku: unavailable

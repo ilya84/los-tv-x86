@@ -1,0 +1,68 @@
+{
+  "schema": "los-tv.hwprofile/1",
+  "id": "amd-c60-compat",
+  "name": "AMD C-60 / no-SSE4.2 compatibility baseline",
+  "version": "0.1.0",
+  "priority": 60,
+  "base_min": "23.2-rc2",
+  "base_max": "23.2.x",
+  "kernel_abi": "6.18-x86_64",
+  "arch": "x86_64",
+  "match": {
+    "capabilities_all": [
+      "cpu.no_sse4_2"
+    ],
+    "capabilities_any": [
+      "gpu.radeon"
+    ],
+    "capabilities_none": []
+  },
+  "capabilities": [
+    "gpu.radeon",
+    "cpu.no_sse4_2",
+    "audio.hda",
+    "display.vga",
+    "network.ethernet",
+    "network.wifi"
+  ],
+  "hal": {
+    "graphics.allocator": "gbm",
+    "graphics.composer": "drmfb",
+    "video.accel": "vaapi-legacy",
+    "audio.primary": "hda"
+  },
+  "display": {
+    "preferred": "1280x720",
+    "density": 213
+  },
+  "quirks": [
+    "baseline-isa-no-sse4_2",
+    "hda-rebind",
+    "media-codecs-radeon"
+  ],
+  "warnings": [
+    "S5 live probe: ASUS 1225B / AMD C-60 (Radeon HD 6290), no SSE4.2",
+    "S5 Android boot FAIL: kernel panic in bootstrap/linker64, SSE4.1 roundss (soinfo::generate_handle)",
+    "detection profile only; baseline ISA rebuild or c60 variant required; actions not executed"
+  ],
+  "conflicts": [],
+  "comments": "1225b/AMD C-60 профиль. S5: live probe (hwreport-20261121-141917) подтвердил sse4_2=false и gpu.radeon 1002:9807. Установленный RC2 падает на первом boot: init[1] invalid opcode в linker64 (roundss, SSE4.1); JSON/actions это не исправляют — нужен baseline rebuild или variant c60. Actions не выполняются.",
+  "backend": {
+    "GRALLOC": "gbm",
+    "HWC": "drmfb",
+    "HWC_HIDL": "drmfb"
+  },
+  "actions": [
+    {
+      "type": "setprop",
+      "phase": "runtime",
+      "key": "persist.vendor.hw.isa",
+      "value": "baseline-no-sse4_2"
+    },
+    {
+      "type": "set-display-mode",
+      "phase": "runtime",
+      "mode": "1280x720"
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "schema": "los-tv.hwprofile/1",
+  "id": "intel-generic",
+  "name": "Intel i915/xe (generic)",
+  "version": "1.0.0",
+  "priority": 50,
+  "base_min": "23.2-rc2",
+  "base_max": "23.2.x",
+  "kernel_abi": "6.18-x86_64",
+  "arch": "x86_64",
+  "match": {
+    "capabilities_all": [
+      "gpu.intel"
+    ],
+    "capabilities_any": [],
+    "capabilities_none": [
+      "gpu.intel.baytrail"
+    ]
+  },
+  "capabilities": [
+    "gpu.intel",
+    "audio.hda",
+    "display.hdmi",
+    "boot.uefi"
+  ],
+  "hal": {
+    "graphics.allocator": "minigbm",
+    "graphics.composer": "drm_minigbm",
+    "video.accel": "vaapi",
+    "audio.primary": "hda"
+  },
+  "display": {
+    "preferred": "1280x720",
+    "density": 213
+  },
+  "quirks": [
+    "i915-gen<9-avoid-alpha-bits",
+    "i915-gen<9-disable-planes",
+    "vulkan-intel-hasvk"
+  ],
+  "warnings": [
+    "i915 gen<9 quirks are declarative in S2 and are not applied",
+    "Valleyview/Bay Trail is matched by intel-valleyview, not this profile"
+  ],
+  "conflicts": [],
+  "comments": "Intel не тестировался на TV-железе; linux-container (i5-4670/i915) — только proxy. gen<9 quirks — из init.sh, не выполняются.",
+  "backend": {
+    "GRALLOC": "minigbm",
+    "HWC": "drm_minigbm",
+    "HWC_HIDL": "default-2.4"
+  },
+  "actions": [
+    {
+      "type": "setprop",
+      "phase": "runtime",
+      "key": "persist.vendor.hw.gpu",
+      "value": "intel"
+    },
+    {
+      "type": "setprop",
+      "phase": "early",
+      "key": "ro.hardware.gralloc",
+      "value": "minigbm"
+    }
+  ]
+}

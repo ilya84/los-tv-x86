@@ -1,0 +1,13 @@
+{
+  "schema": "los-tv.hwreport/1",
+  "tool": "hwprobe/0.1",
+  "created": "2026-11-25T10:17:34Z",
+  "base": "23.2-rc2",
+  "host": "linux",
+  "fingerprint": "dmi:QEMU:Standard_PC_(i440FX_+_PIIX,_1996);pci:0x020000:1af4:1000,0x030000:1234:1111;cpu:7e67da2a",
+  "kernel_abi": "6.1",
+  "capabilities": ["acpi", "cpu.avx", "cpu.avx2", "cpu.sse4_1", "cpu.sse4_2", "cpu.x86_64", "firmware.inventory", "gpu.bochs", "gpu.bochs-drm", "modules.alias_match", "network.ethernet", "storage.ide", "virtio"],
+  "privacy": "sanitized",
+  "serial_policy": "redacted",
+  "build": {"kind": "linux", "kernel": "Linux 6.1.0-53-amd64 x86_64", "kernel_abi": "6.1"}
+}

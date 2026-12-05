@@ -1,0 +1,474 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/los-tv/hwreport.schema.json",
+  "title": "los-tv hardware report",
+  "description": "Draft schema for hwprobe reports. The archive contains two documents: manifest.json and hw.json. This schema validates either document (oneOf). It is intentionally permissive: new diagnostic fields may be added without breaking older consumers. Required fields are the contract used by hwdetect/S2.",
+  "$comment": "Draft for spike S1 (hwprobe/0.1), 2026-11-20. Not a production ABI yet.",
+  "oneOf": [
+    { "$ref": "#/$defs/manifest" },
+    { "$ref": "#/$defs/hw" }
+  ],
+  "$defs": {
+    "nullableString": {
+      "type": ["string", "null"]
+    },
+    "manifest": {
+      "title": "manifest.json",
+      "type": "object",
+      "required": [
+        "schema",
+        "tool",
+        "created",
+        "base",
+        "host",
+        "fingerprint",
+        "capabilities",
+        "privacy",
+        "serial_policy"
+      ],
+      "properties": {
+        "schema": {
+          "const": "los-tv.hwreport/1"
+        },
+        "tool": {
+          "type": "string",
+          "pattern": "^hwprobe/[0-9]+\\.[0-9]+"
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "base": {
+          "type": "string",
+          "description": "Base release, e.g. 23.2-rc2. Overridable with HWPROBE_BASE."
+        },
+        "host": {
+          "type": "string",
+          "enum": ["android", "linux", "recovery", "unknown"]
+        },
+        "fingerprint": {
+          "type": "string",
+          "description": "Stable hardware fingerprint: dmi:<vendor>:<board>;pci:<ids>;cpu:<flags-hash>. Must not contain serials/MACs."
+        },
+        "kernel_abi": {
+          "type": ["string", "null"],
+          "description": "Kernel major.minor (e.g. 6.18) of the running target, not the report collector host."
+        },
+        "capabilities": {
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        },
+        "privacy": {
+          "type": "string",
+          "enum": ["sanitized", "full"]
+        },
+        "serial_policy": {
+          "type": "string",
+          "enum": ["redacted", "raw"]
+        },
+        "build": {
+          "oneOf": [
+            { "$ref": "#/$defs/androidBuild" },
+            { "$ref": "#/$defs/linuxBuild" }
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "androidBuild": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": { "const": "android" },
+        "fingerprint": { "$ref": "#/$defs/nullableString" },
+        "incremental": { "$ref": "#/$defs/nullableString" },
+        "release": { "$ref": "#/$defs/nullableString" },
+        "sdk": { "$ref": "#/$defs/nullableString" },
+        "kernel": { "$ref": "#/$defs/nullableString" },
+        "kernel_abi": { "$ref": "#/$defs/nullableString" }
+      },
+      "additionalProperties": true
+    },
+    "linuxBuild": {
+      "type": "object",
+      "required": ["kind", "kernel"],
+      "properties": {
+        "kind": { "const": "linux" },
+        "kernel": { "type": "string" },
+        "kernel_abi": { "$ref": "#/$defs/nullableString" }
+      },
+      "additionalProperties": true
+    },
+    "hw": {
+      "title": "hw.json",
+      "type": "object",
+      "required": [
+        "cpu",
+        "gpu",
+        "audio",
+        "dmi",
+        "display",
+        "modules",
+        "firmware_requests",
+        "missing"
+      ],
+      "properties": {
+        "cpu": { "$ref": "#/$defs/cpu" },
+        "gpu": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/gpuEntry" }
+        },
+        "audio": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/audioEntry" }
+        },
+        "sound_cards": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/audioEntry" }
+        },
+        "dmi": { "$ref": "#/$defs/dmi" },
+        "display": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/displayEntry" }
+        },
+        "pci": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/pciEntry" }
+        },
+        "usb": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/usbEntry" }
+        },
+        "storage": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/storageEntry" }
+        },
+        "network": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/networkEntry" }
+        },
+        "modules": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "firmware_requests": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Firmware-related kernel messages (sanitized), not a list of files present on disk."
+        },
+        "acpi": {
+          "type": "object",
+          "properties": {
+            "tables": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "signature": { "type": "string" },
+                  "size": { "type": "integer", "minimum": 0 },
+                  "oem_id": { "$ref": "#/$defs/nullableString" },
+                  "oem_table_id": { "$ref": "#/$defs/nullableString" },
+                  "revision": { "type": "integer", "minimum": 0 }
+                },
+                "additionalProperties": true
+              }
+            },
+            "devices": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "path": { "type": "string" },
+                  "hid": { "$ref": "#/$defs/nullableString" },
+                  "cid": { "$ref": "#/$defs/nullableString" },
+                  "uid_hash": { "$ref": "#/$defs/nullableString" },
+                  "status": { "$ref": "#/$defs/nullableString" },
+                  "driver": { "$ref": "#/$defs/nullableString" },
+                  "modalias": { "$ref": "#/$defs/nullableString" }
+                },
+                "additionalProperties": true
+              }
+            }
+          },
+          "additionalProperties": true,
+          "description": "ACPI header fields and device IDs. Raw UIDs/serials are hashed or omitted."
+        },
+        "modaliases": {
+          "type": "object",
+          "properties": {
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "path": { "type": "string" },
+                  "lines": { "type": "integer", "minimum": 0 },
+                  "sha256": { "$ref": "#/$defs/nullableString" }
+                },
+                "additionalProperties": true
+              }
+            },
+            "resolved": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "modalias": { "type": "string" },
+                  "device": { "type": "string" },
+                  "module": { "$ref": "#/$defs/nullableString" }
+                },
+                "additionalProperties": true
+              }
+            }
+          },
+          "additionalProperties": true,
+          "description": "Read-only modules.alias inventory and modalias resolution; modules are not loaded."
+        },
+        "firmware_inventory": {
+          "type": "object",
+          "properties": {
+            "dirs": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "path": { "type": "string" },
+                  "files": { "type": "integer", "minimum": 0 },
+                  "bytes": { "type": "integer", "minimum": 0 }
+                },
+                "additionalProperties": true
+              }
+            },
+            "listed_files": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string" },
+                  "size": { "type": "integer", "minimum": 0 }
+                },
+                "additionalProperties": true
+              },
+              "description": "Bounded list (currently up to 1000 files); full inventory is firmware_files.txt."
+            },
+            "listed_files_capped": { "type": "boolean" }
+          },
+          "additionalProperties": true,
+          "description": "Firmware file names and sizes only; file contents are never read."
+        },
+        "bluetooth": { "$ref": "#/$defs/bluetooth" },
+        "boot": { "$ref": "#/$defs/boot" },
+        "kernel": {
+          "type": "object",
+          "properties": {
+            "kind": { "type": "string", "enum": ["android", "linux"] },
+            "release": { "$ref": "#/$defs/nullableString" },
+            "abi": { "$ref": "#/$defs/nullableString" }
+          },
+          "additionalProperties": true
+        },
+        "android": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/android" }
+          ]
+        },
+        "missing": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Data sources that could not be read, e.g. dmi.product_serial or kernel.dmesg."
+        }
+      },
+      "additionalProperties": true
+    },
+    "cpu": {
+      "type": "object",
+      "required": ["model", "cores", "flags", "sse4_2"],
+      "properties": {
+        "model": { "$ref": "#/$defs/nullableString" },
+        "cores": { "type": "integer", "minimum": 0 },
+        "flags": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "sse4_2": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "gpuEntry": {
+      "type": "object",
+      "properties": {
+        "card": { "type": "string" },
+        "pci": { "$ref": "#/$defs/nullableString" },
+        "address": { "$ref": "#/$defs/nullableString" },
+        "driver": { "type": "string" },
+        "class": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "audioEntry": {
+      "type": "object",
+      "properties": {
+        "card": { "type": "string" },
+        "id": { "type": "string" },
+        "number": { "type": "string" },
+        "pci": { "$ref": "#/$defs/nullableString" },
+        "driver": { "type": "string" },
+        "address": { "type": "string" },
+        "class": { "type": "string" },
+        "subsystem": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "dmi": {
+      "type": "object",
+      "properties": {
+        "sys_vendor": { "$ref": "#/$defs/nullableString" },
+        "product_name": { "$ref": "#/$defs/nullableString" },
+        "product_version": { "$ref": "#/$defs/nullableString" },
+        "board_vendor": { "$ref": "#/$defs/nullableString" },
+        "board_name": { "$ref": "#/$defs/nullableString" },
+        "bios_version": { "$ref": "#/$defs/nullableString" },
+        "bios_date": { "$ref": "#/$defs/nullableString" },
+        "chassis_type": { "$ref": "#/$defs/nullableString" }
+      },
+      "additionalProperties": true
+    },
+    "displayEntry": {
+      "type": "object",
+      "required": ["connector", "status", "modes"],
+      "properties": {
+        "connector": { "type": "string" },
+        "status": { "type": "string" },
+        "enabled": { "type": ["boolean", "null"] },
+        "modes": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "edid_bytes": { "type": "integer", "minimum": 0 },
+        "edid_sha256": { "$ref": "#/$defs/nullableString" }
+      },
+      "additionalProperties": true
+    },
+    "pciEntry": {
+      "type": "object",
+      "required": ["address", "pci", "class", "driver"],
+      "properties": {
+        "address": { "type": "string" },
+        "pci": { "type": "string" },
+        "class": { "type": "string" },
+        "driver": { "type": "string" },
+        "subsystem": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "usbEntry": {
+      "type": "object",
+      "required": ["bus", "device", "id", "class"],
+      "properties": {
+        "bus": { "type": "string" },
+        "device": { "type": "string" },
+        "id": { "type": "string" },
+        "class": { "type": "string" },
+        "product": { "type": "string" },
+        "manufacturer": { "type": "string" },
+        "serial": {
+          "type": "string",
+          "description": "Present only in --full mode without --no-serial."
+        }
+      },
+      "additionalProperties": true
+    },
+    "storageEntry": {
+      "type": "object",
+      "required": ["name", "size_bytes", "ro", "removable", "driver"],
+      "properties": {
+        "name": { "type": "string" },
+        "size_bytes": { "type": "integer", "minimum": 0 },
+        "size_sectors": { "type": "integer", "minimum": 0 },
+        "ro": { "type": "boolean" },
+        "removable": { "type": "boolean" },
+        "model": { "$ref": "#/$defs/nullableString" },
+        "driver": { "type": "string" },
+        "serial": { "$ref": "#/$defs/nullableString" },
+        "wwid": { "$ref": "#/$defs/nullableString" }
+      },
+      "additionalProperties": true
+    },
+    "networkEntry": {
+      "type": "object",
+      "required": ["name", "driver", "operstate"],
+      "properties": {
+        "name": { "type": "string" },
+        "mac_hash": { "$ref": "#/$defs/nullableString" },
+        "mac": {
+          "type": "string",
+          "description": "Present only in --full mode without --no-serial."
+        },
+        "driver": { "type": "string" },
+        "pci": { "$ref": "#/$defs/nullableString" },
+        "operstate": { "type": "string" },
+        "mtu": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "bluetooth": {
+      "type": "object",
+      "properties": {
+        "adapters": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "usb": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "interface": { "type": "string" },
+              "parent": { "type": "string" },
+              "id": { "$ref": "#/$defs/nullableString" }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "boot": {
+      "type": "object",
+      "properties": {
+        "slot_suffix": { "$ref": "#/$defs/nullableString" },
+        "mode": { "$ref": "#/$defs/nullableString" },
+        "bootloader": { "$ref": "#/$defs/nullableString" },
+        "uefi": { "type": "boolean" },
+        "cmdline": { "$ref": "#/$defs/nullableString" }
+      },
+      "additionalProperties": true
+    },
+    "android": {
+      "type": "object",
+      "properties": {
+        "fingerprint": { "$ref": "#/$defs/nullableString" },
+        "incremental": { "$ref": "#/$defs/nullableString" },
+        "release": { "$ref": "#/$defs/nullableString" },
+        "sdk": { "$ref": "#/$defs/nullableString" },
+        "security_patch": { "$ref": "#/$defs/nullableString" },
+        "hardware": { "$ref": "#/$defs/nullableString" },
+        "gralloc": { "$ref": "#/$defs/nullableString" },
+        "hwcomposer": { "$ref": "#/$defs/nullableString" },
+        "egl": { "$ref": "#/$defs/nullableString" },
+        "vulkan": { "$ref": "#/$defs/nullableString" },
+        "audio_primary": { "$ref": "#/$defs/nullableString" },
+        "boot_completed": { "$ref": "#/$defs/nullableString" },
+        "selinux": { "$ref": "#/$defs/nullableString" },
+        "tv": { "type": "boolean" },
+        "features": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

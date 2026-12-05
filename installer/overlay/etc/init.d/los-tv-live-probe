@@ -1,0 +1,10 @@
+#!/bin/sh
+# los-tv: run the live-ISO hardware probe only when GRUB requested it.
+# Installed as /etc/init.d/los-tv-live-probe and linked from
+# /etc/rcS.d/S12lostvprobe.
+
+( printf 'los-tv-live-probe: init hook\n' > /dev/kmsg ) 2>/dev/null || true
+if grep -q 'los_tv_probe=1' /proc/cmdline 2>/dev/null; then
+    exec /usr/local/bin/los-tv-live-probe
+fi
+exit 0

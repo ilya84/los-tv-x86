@@ -1,0 +1,4 @@
+no firmware-related lines in dmesg
+
+# firmware inventory
+dirs=1 files=449 bytes=39009237

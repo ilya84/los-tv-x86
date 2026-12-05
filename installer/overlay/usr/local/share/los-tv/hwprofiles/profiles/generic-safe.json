@@ -1,0 +1,40 @@
+{
+  "schema": "los-tv.hwprofile/1",
+  "id": "generic-safe",
+  "name": "Generic safe fallback (software)",
+  "version": "1.0.0",
+  "priority": 0,
+  "base_min": "23.2-rc2",
+  "base_max": "23.2.x",
+  "arch": "x86_64",
+  "match": {
+    "capabilities_all": [],
+    "capabilities_any": [],
+    "capabilities_none": []
+  },
+  "capabilities": [],
+  "hal": {
+    "graphics.allocator": "gbm",
+    "graphics.composer": "fbdev",
+    "video.accel": "none",
+    "audio.primary": "auto"
+  },
+  "display": {
+    "preferred": "1024x768"
+  },
+  "quirks": [
+    "software-composer",
+    "no-gpu-specific-actions"
+  ],
+  "warnings": [
+    "safe fallback: fbdev clone + ANGLE over GBM; performance is low; gralloc.default is known to hang on e3000n"
+  ],
+  "conflicts": [],
+  "comments": "Рабочий safe fallback: GRALLOC=gbm, HWC_HIDL=default-2.1 (fbdev clone), HWACCEL=0. gralloc.default проверен и зависает на e3000n, поэтому не используется.",
+  "backend": {
+    "GRALLOC": "gbm",
+    "HWC_HIDL": "default-2.1",
+    "HWACCEL": "0"
+  },
+  "actions": []
+}

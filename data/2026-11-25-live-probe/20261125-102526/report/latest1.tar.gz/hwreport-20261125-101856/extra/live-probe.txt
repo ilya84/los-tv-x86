@@ -1,0 +1,52 @@
+host=live-iso
+created=2026-11-25T10:20:17Z
+cmdline=BOOT_IMAGE=/boot/vmlinuz-6.1.0-53-amd64 root=UUID=cb5ca6eb-8c19-41c2-8f64-7e03c39e5b32 ro quiet
+publish=/tmp/los-tv-publish-multi
+publish_kind=dir:/tmp/los-tv-publish-multi
+kernel=Linux lineage-build 6.1.0-53-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.1.187-1 (2026-09-07) x86_64 GNU/Linux
+
+## lsblk
+NAME     SIZE TYPE FSTYPE  LABEL       MOUNTPOINTS
+sda      850G disk                     
+`-sda1   850G part ext4                /
+sdb       50G disk                     
+`-sdb1    50G part ext4                /home/kacnep/.cache/ccache
+                                       /home/kacnep/ssd-mnt
+sdc    223.6G disk                     
+`-sdc1 223.6G part ext4                
+sdd    894.3G disk                     
+`-sdd1 894.3G part btrfs   kingston1tb /home/kacnep/android/los-tv-23-rc2
+                                       /home/kacnep/btrfs
+sr0      1.4G rom  iso9660 Rescuezilla 
+zram0    7.5G disk                     [SWAP]
+
+## mounts
+sysfs /sys sysfs rw,nosuid,nodev,noexec,relatime 0 0
+proc /proc proc rw,nosuid,nodev,noexec,relatime 0 0
+udev /dev devtmpfs rw,nosuid,relatime,size=12994492k,nr_inodes=3248623,mode=755,inode64 0 0
+devpts /dev/pts devpts rw,nosuid,noexec,relatime,gid=5,mode=620,ptmxmode=000 0 0
+tmpfs /run tmpfs rw,nosuid,nodev,noexec,relatime,size=2604284k,mode=755,inode64 0 0
+/dev/sda1 / ext4 rw,relatime,errors=remount-ro 0 0
+securityfs /sys/kernel/security securityfs rw,nosuid,nodev,noexec,relatime 0 0
+tmpfs /dev/shm tmpfs rw,nosuid,nodev,inode64 0 0
+tmpfs /run/lock tmpfs rw,nosuid,nodev,noexec,relatime,size=5120k,inode64 0 0
+cgroup2 /sys/fs/cgroup cgroup2 rw,nosuid,nodev,noexec,relatime,nsdelegate,memory_recursiveprot 0 0
+pstore /sys/fs/pstore pstore rw,nosuid,nodev,noexec,relatime 0 0
+bpf /sys/fs/bpf bpf rw,nosuid,nodev,noexec,relatime,mode=700 0 0
+systemd-1 /proc/sys/fs/binfmt_misc autofs rw,relatime,fd=30,pgrp=1,timeout=0,minproto=5,maxproto=5,direct,pipe_ino=14389 0 0
+mqueue /dev/mqueue mqueue rw,nosuid,nodev,noexec,relatime 0 0
+tracefs /sys/kernel/tracing tracefs rw,nosuid,nodev,noexec,relatime 0 0
+hugetlbfs /dev/hugepages hugetlbfs rw,relatime,pagesize=2M 0 0
+debugfs /sys/kernel/debug debugfs rw,nosuid,nodev,noexec,relatime 0 0
+fusectl /sys/fs/fuse/connections fusectl rw,nosuid,nodev,noexec,relatime 0 0
+configfs /sys/kernel/config configfs rw,nosuid,nodev,noexec,relatime 0 0
+ramfs /run/credentials/systemd-sysusers.service ramfs ro,nosuid,nodev,noexec,relatime,mode=700 0 0
+ramfs /run/credentials/systemd-sysctl.service ramfs ro,nosuid,nodev,noexec,relatime,mode=700 0 0
+ramfs /run/credentials/systemd-tmpfiles-setup-dev.service ramfs ro,nosuid,nodev,noexec,relatime,mode=700 0 0
+/dev/sdd1 /home/kacnep/btrfs btrfs rw,relatime,space_cache=v2,subvolid=5,subvol=/ 0 0
+/dev/sdb1 /home/kacnep/ssd-mnt ext4 rw,noatime,discard 0 0
+/dev/sdb1 /home/kacnep/.cache/ccache ext4 rw,noatime,discard 0 0
+binfmt_misc /proc/sys/fs/binfmt_misc binfmt_misc rw,nosuid,nodev,noexec,relatime 0 0
+ramfs /run/credentials/systemd-tmpfiles-setup.service ramfs ro,nosuid,nodev,noexec,relatime,mode=700 0 0
+tmpfs /run/user/1000 tmpfs rw,nosuid,nodev,relatime,size=2604280k,nr_inodes=651070,mode=700,uid=1000,gid=1000,inode64 0 0
+/dev/sdd1 /home/kacnep/android/los-tv-23-rc2 btrfs rw,noatime,space_cache=v2,subvolid=283,subvol=/@los-23-tv-rc2 0 0

@@ -1,0 +1,337 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://los-tv.invalid/schema/hwprofile.schema.json",
+  "title": "los-tv hardware profile",
+  "description": "JSON-профиль оборудования los-tv-x86. Spike S2/S4. Действия (actions) имеют фазу early/runtime; ro.* запрещён в runtime. В S4 действия только отображаются и никогда не выполняются.",
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "name",
+    "version",
+    "priority",
+    "base_min",
+    "base_max",
+    "arch",
+    "match",
+    "capabilities",
+    "hal",
+    "display",
+    "actions"
+  ],
+  "properties": {
+    "schema": {
+      "const": "los-tv.hwprofile/1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+([.-][0-9A-Za-z.-]+)?$"
+    },
+    "priority": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "base_min": {
+      "type": "string",
+      "minLength": 1
+    },
+    "base_max": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kernel_abi": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+(-[A-Za-z0-9_+.-]+)?$",
+      "description": "Опционально. Если указан, major.minor сравнивается с ABI ядра base (6.18). Для hardware pack позже станет обязательным."
+    },
+    "arch": {
+      "const": "x86_64"
+    },
+    "match": {
+      "type": "object",
+      "required": [
+        "capabilities_all",
+        "capabilities_any",
+        "capabilities_none"
+      ],
+      "properties": {
+        "capabilities_all": {
+          "$ref": "#/$defs/capabilityList"
+        },
+        "capabilities_any": {
+          "$ref": "#/$defs/capabilityList"
+        },
+        "capabilities_none": {
+          "$ref": "#/$defs/capabilityList"
+        }
+      },
+      "additionalProperties": false
+    },
+    "capabilities": {
+      "$ref": "#/$defs/capabilityList"
+    },
+    "hal": {
+      "type": "object",
+      "description": "Фасады HAL, которые профиль ожидает. Значения — строки.",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "backend": {
+      "type": "object",
+      "description": "Optional G5c init.sh backend overrides (allowlisted keys).",
+      "properties": {
+        "GRALLOC": {
+          "type": "string",
+          "enum": ["gbm", "minigbm", "minigbm_gbm_mesa", "minigbm_arcvm", "minigbm_nouveau", "default"]
+        },
+        "HWC": {
+          "type": "string",
+          "enum": ["drmfb", "drm_minigbm", "drm_minigbm_celadon", "drm_celadon"]
+        },
+        "HWC_HIDL": {
+          "type": "string",
+          "enum": ["drmfb", "default-2.1", "default-2.4", "default"]
+        },
+        "HWACCEL": {
+          "type": "string",
+          "enum": ["0", "1"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "display": {
+      "type": "object",
+      "required": [
+        "preferred"
+      ],
+      "properties": {
+        "preferred": {
+          "type": "string",
+          "pattern": "^[0-9]+x[0-9]+(@[0-9]+)?$"
+        },
+        "density": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": true
+    },
+    "quirks": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]*$"
+      },
+      "description": "ID профилей, которые нельзя выбирать вместе с этим."
+    },
+    "comments": {
+      "type": "string"
+    },
+    "actions": {
+      "type": "array",
+      "description": "Allowlist. phase обязательна: early — ro.*, modprobe, mount-pack; runtime — persist.*/vendor.*, set-display-mode, start/stop. В S4 не выполняются; исполнение — следующий этап.",
+      "items": {
+        "type": "object",
+        "required": [
+          "type",
+          "phase"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "setprop",
+              "start",
+              "stop",
+              "modprobe",
+              "mount-pack",
+              "set-display-mode"
+            ]
+          },
+          "phase": {
+            "enum": [
+              "early",
+              "runtime"
+            ],
+            "description": "early — initrd/early init/GRUB cmdline; runtime — после boot. ro.* допустим только в early."
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "setprop"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "required": [
+                "key",
+                "value"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.-]+$"
+                },
+                "value": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "start"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "required": [
+                "service"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "stop"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "required": [
+                "service"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "modprobe"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "required": [
+                "module"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "mount-pack"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "required": [
+                "pack"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "set-display-mode"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "required": [
+                "mode"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "setprop"
+                },
+                "key": {
+                  "pattern": "^ro\\."
+                }
+              },
+              "required": [
+                "type",
+                "key"
+              ]
+            },
+            "then": {
+              "properties": {
+                "phase": {
+                  "const": "early"
+                }
+              },
+              "description": "ro.* свойства можно задать только в ранней фазе (initrd/early init/GRUB cmdline)."
+            }
+          }
+        ],
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "capabilityList": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9._-]*$"
+      }
+    }
+  }
+}

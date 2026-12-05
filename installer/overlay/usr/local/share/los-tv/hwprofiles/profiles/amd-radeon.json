@@ -1,0 +1,65 @@
+{
+  "schema": "los-tv.hwprofile/1",
+  "id": "amd-radeon",
+  "name": "AMD Radeon (radeon/legacy)",
+  "version": "1.0.0",
+  "priority": 50,
+  "base_min": "23.2-rc2",
+  "base_max": "23.2.x",
+  "kernel_abi": "6.18-x86_64",
+  "arch": "x86_64",
+  "match": {
+    "capabilities_all": [
+      "gpu.radeon"
+    ],
+    "capabilities_any": [],
+    "capabilities_none": []
+  },
+  "capabilities": [
+    "gpu.radeon",
+    "audio.hda",
+    "display.hdmi",
+    "boot.uefi"
+  ],
+  "hal": {
+    "graphics.allocator": "gbm",
+    "graphics.composer": "drmfb",
+    "video.accel": "vaapi",
+    "audio.primary": "hda"
+  },
+  "display": {
+    "preferred": "1280x720",
+    "density": 213
+  },
+  "quirks": [
+    "hda-rebind",
+    "media-codecs-radeon"
+  ],
+  "warnings": [],
+  "conflicts": [],
+  "comments": "e3000n (AMD E2-3000, radeon). Действия в S2 только отображаются.",
+  "backend": {
+    "GRALLOC": "gbm",
+    "HWC": "drmfb",
+    "HWC_HIDL": "drmfb"
+  },
+  "actions": [
+    {
+      "type": "setprop",
+      "phase": "runtime",
+      "key": "persist.vendor.hw.gpu",
+      "value": "radeon"
+    },
+    {
+      "type": "setprop",
+      "phase": "runtime",
+      "key": "persist.vendor.ffmpeg-codec2.pixel_format",
+      "value": "RGBX_8888"
+    },
+    {
+      "type": "set-display-mode",
+      "phase": "runtime",
+      "mode": "1280x720"
+    }
+  ]
+}

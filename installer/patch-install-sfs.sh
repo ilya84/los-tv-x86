@@ -104,6 +104,10 @@ FILES=(
   "usr/local/bin/los-tv-loghttp"
   "etc/xdg/autostart/los-tv-loghttp.desktop"
   "usr/bin/aaropa-calamares"
+  "usr/local/bin/los-tv-live-probe"
+  "etc/init.d/los-tv-live-probe"
+  "usr/local/share/los-tv/hwprofiles/hwprobe.sh"
+  "usr/local/share/los-tv/hwprofiles/hwdetect.sh"
 )
 
 # Удаляем из образа неподдерживаемые загрузчики: враппер aaropa-calamares
@@ -119,6 +123,8 @@ DELETE=(
   "etc/calamares/scripts/refind-conf"
   "usr/share/calamares/scripts/refind-postconf"
   "usr/share/calamares/scripts/no-bootloader"
+  # Previous live-probe builds used S05, before udev/mountall.  Keep only S12.
+  "etc/rcS.d/S05lostvprobe"
 )
 
 hdr "0. Текущий install.sfs"
@@ -154,6 +160,23 @@ bash -n "$OVERLAY/etc/calamares/scripts/10_blissos" 2>/dev/null \
   && ok "los-tv-loghttp: исполняемый" || bad "los-tv-loghttp: нет +x"
 sh -n "$OVERLAY/usr/local/bin/los-tv-loghttp" 2>/dev/null \
   && ok "los-tv-loghttp: sh -n" || bad "los-tv-loghttp: синтаксис"
+[ -x "$OVERLAY/usr/local/bin/los-tv-live-probe" ] \
+  && ok "los-tv-live-probe: исполняемый" || bad "los-tv-live-probe: нет +x"
+sh -n "$OVERLAY/usr/local/bin/los-tv-live-probe" 2>/dev/null \
+  && ok "los-tv-live-probe: sh -n" || bad "los-tv-live-probe: синтаксис"
+[ -x "$OVERLAY/etc/init.d/los-tv-live-probe" ] \
+  && ok "los-tv-live-probe init: исполняемый" || bad "los-tv-live-probe init: нет +x"
+[ -L "$OVERLAY/etc/rcS.d/S12lostvprobe" ] \
+  && [ "$(readlink "$OVERLAY/etc/rcS.d/S12lostvprobe")" = "../init.d/los-tv-live-probe" ] \
+  && ok "rcS.d/S12lostvprobe: ссылка" || bad "rcS.d/S12lostvprobe: нет ссылки"
+[ -x "$OVERLAY/usr/local/share/los-tv/hwprofiles/hwprobe.sh" ] \
+  && ok "live kit: hwprobe.sh" || bad "live kit: нет hwprobe.sh"
+sh -n "$OVERLAY/usr/local/share/los-tv/hwprofiles/hwprobe.sh" 2>/dev/null \
+  && ok "live kit: hwprobe.sh syntax" || bad "live kit: hwprobe.sh синтаксис"
+[ -x "$OVERLAY/usr/local/share/los-tv/hwprofiles/hwdetect.sh" ] \
+  && ok "live kit: hwdetect.sh" || bad "live kit: нет hwdetect.sh"
+sh -n "$OVERLAY/usr/local/share/los-tv/hwprofiles/hwdetect.sh" 2>/dev/null \
+  && ok "live kit: hwdetect.sh syntax" || bad "live kit: hwdetect.sh синтаксис"
 [ -x "$OVERLAY/usr/bin/aaropa-calamares" ] \
   && ok "aaropa-calamares: исполняемый" || bad "aaropa-calamares: нет +x"
 sh -n "$OVERLAY/usr/bin/aaropa-calamares" 2>/dev/null \
@@ -163,6 +186,8 @@ grep -q -- "--radiolist" "$OVERLAY/usr/bin/aaropa-calamares" \
   || ok "aaropa-calamares: диалог выбора убран"
 grep -q "export BOOTLOADER=grub" "$OVERLAY/usr/bin/aaropa-calamares" \
   && ok "aaropa-calamares: принудительный GRUB" || bad "aaropa-calamares: нет BOOTLOADER=grub"
+grep -q "los_tv_probe=1" "$OVERLAY/usr/bin/aaropa-calamares" \
+  && ok "aaropa-calamares: probe fallback" || bad "aaropa-calamares: нет probe fallback"
 py_check "$OVERLAY/usr/lib/x86_64-linux-gnu/calamares/modules/bootcfg/main.py" 2>/dev/null \
   && ok "bootcfg/main.py: синтаксис + глобальные имена" || bad "bootcfg/main.py: синтаксис/имена"
 py_check "$OVERLAY/usr/lib/x86_64-linux-gnu/calamares/modules/gen-img/main.py" 2>/dev/null \
@@ -269,6 +294,12 @@ bash -n "$TMP/etc/calamares/scripts/10_blissos" && ok "10_blissos в дерев�
 [ -x "$TMP/etc/calamares/scripts/10_blissos" ] && ok "10_blissos в дереве: исполняемый" || bad "10_blissos в дереве: нет +x"
 [ -x "$TMP/usr/local/bin/los-tv-loghttp" ] && ok "los-tv-loghttp в дереве: исполняемый" || bad "los-tv-loghttp в дереве: нет +x"
 sh -n "$TMP/usr/local/bin/los-tv-loghttp" && ok "los-tv-loghttp в дереве: sh -n" || bad "los-tv-loghttp в дереве: синтаксис"
+[ -x "$TMP/usr/local/bin/los-tv-live-probe" ] && ok "los-tv-live-probe в дереве: исполняемый" || bad "los-tv-live-probe в дереве: нет +x"
+sh -n "$TMP/usr/local/bin/los-tv-live-probe" && ok "los-tv-live-probe в дереве: sh -n" || bad "los-tv-live-probe в дереве: синтаксис"
+[ -x "$TMP/etc/init.d/los-tv-live-probe" ] && ok "los-tv-live-probe init в дереве" || bad "los-tv-live-probe init в дереве: нет"
+[ -L "$TMP/etc/rcS.d/S12lostvprobe" ] && ok "S12lostvprobe в дереве: ссылка" || bad "S12lostvprobe в дереве: нет ссылки"
+[ -x "$TMP/usr/local/share/los-tv/hwprofiles/hwprobe.sh" ] && ok "live kit hwprobe.sh в дереве" || bad "live kit hwprobe.sh в дереве: нет"
+[ -x "$TMP/usr/local/share/los-tv/hwprofiles/hwdetect.sh" ] && ok "live kit hwdetect.sh в дереве" || bad "live kit hwdetect.sh в дереве: нет"
 py_check "$TMP/usr/lib/x86_64-linux-gnu/calamares/modules/bootcfg/main.py" \
   && ok "bootcfg в дереве: py_compile" || bad "bootcfg в дереве: синтаксис"
 [ "$FAIL" -eq 0 ] || die "проверки распакованного дерева не прошли"
@@ -339,6 +370,13 @@ case "$m" in
   -rwx*) ok "10_blissos в образе: исполняемый ($m)" ;;
   *)     bad "10_blissos в образе: режим $m (нужен rwx)" ;;
 esac
+unsquashfs -ll "$NEW" 2>/dev/null > "/tmp/sfs-ll.$$"
+if grep -q 'S12lostvprobe -> ../init.d/los-tv-live-probe' "/tmp/sfs-ll.$$"; then
+  ok "S12lostvprobe в образе: ссылка"
+else
+  bad "S12lostvprobe в образе: нет ссылки"
+fi
+rm -f "/tmp/sfs-ll.$$"
 # Критично для Calamares: helper должен остаться root:messagebus (0/101, 4754),
 # иначе D-Bus не запустит его и KPMcore снова увидит 0 устройств.
 hl=$(unsquashfs -lln "$NEW" 2>/dev/null | awk '$NF == "squashfs-root/usr/lib/dbus-1.0/dbus-daemon-launch-helper" {print $1, $2}')

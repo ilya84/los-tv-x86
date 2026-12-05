@@ -1,0 +1,52 @@
+# Storage
+## /proc/partitions
+major minor  #blocks  name
+
+   8        0  891289600 sda
+   8        1  891288576 sda1
+  11        0    1463394 sr0
+   8       16   52428800 sdb
+   8       17   52426752 sdb1
+   8       32  234431064 sdc
+   8       33  234429440 sdc1
+   8       48  937692504 sdd
+   8       49  937691136 sdd1
+ 253        0    7812844 zram0
+
+## lsblk
+NAME     SIZE TYPE FSTYPE  MOUNTPOINT
+sda      850G disk         
+`-sda1   850G part ext4    /
+sdb       50G disk         
+`-sdb1    50G part ext4    /home/kacnep/ssd-mnt
+sdc    223.6G disk         
+`-sdc1 223.6G part ext4    
+sdd    894.3G disk         
+`-sdd1 894.3G part btrfs   /home/kacnep/btrfs
+sr0      1.4G rom  iso9660 
+zram0    7.5G disk         [SWAP]
+
+## blkid (sanitized)
+/dev/sdd1: LABEL=[redacted-label] UUID=[redacted-uuid] UUID_SUB="[redacted-uuid]" BLOCK_SIZE="4096" TYPE="btrfs" PARTLABEL=[redacted-label] PARTUUID=[redacted-uuid]
+/dev/sdb1: UUID=[redacted-uuid] BLOCK_SIZE="4096" TYPE="ext4" PARTUUID=[redacted-uuid]
+/dev/sr0: BLOCK_SIZE="2048" UUID=[redacted-uuid] LABEL=[redacted-label] TYPE="iso9660" PTTYPE="PMBR"
+/dev/sdc1: UUID=[redacted-uuid] BLOCK_SIZE="4096" TYPE="ext4" PARTUUID=[redacted-uuid]
+/dev/sda1: UUID=[redacted-uuid] BLOCK_SIZE="4096" TYPE="ext4" PARTUUID=[redacted-uuid]
+
+## df -h
+Filesystem      Size  Used Avail Use% Mounted on
+udev             13G     0   13G   0% /dev
+tmpfs           2.5G  668K  2.5G   1% /run
+/dev/sda1       836G  778G   17G  98% /
+tmpfs            13G     0   13G   0% /dev/shm
+tmpfs           5.0M     0  5.0M   0% /run/lock
+/dev/sdd1       895G  413G  461G  48% /home/kacnep/btrfs
+/dev/sdb1        49G   41G  6.0G  88% /home/kacnep/ssd-mnt
+tmpfs           2.5G     0  2.5G   0% /run/user/1000
+/dev/sdd1       895G  413G  461G  48% /home/kacnep/android/los-tv-23-rc2
+
+## /sys/block
+sda size_bytes=912680550400 size_sectors=1782579200 ro=0 removable=0 model=QEMU HARDDISK driver=sd serial=null wwid=null
+sdb size_bytes=53687091200 size_sectors=104857600 ro=0 removable=0 model=QEMU HARDDISK driver=sd serial=null wwid=null
+sdc size_bytes=240057409536 size_sectors=468862128 ro=0 removable=0 model=QEMU HARDDISK driver=sd serial=null wwid=null
+sdd size_bytes=960197124096 size_sectors=1875385008 ro=0 removable=0 model=QEMU HARDDISK driver=sd serial=null wwid=null

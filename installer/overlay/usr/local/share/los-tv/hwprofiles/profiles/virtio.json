@@ -1,0 +1,54 @@
+{
+  "schema": "los-tv.hwprofile/1",
+  "id": "virtio",
+  "name": "QEMU/virtio-gpu (safe graphics)",
+  "version": "0.1.0",
+  "priority": 50,
+  "base_min": "23.2-rc2",
+  "base_max": "23.2.x",
+  "kernel_abi": "6.18-x86_64",
+  "arch": "x86_64",
+  "match": {
+    "capabilities_all": [
+      "gpu.virtio"
+    ],
+    "capabilities_any": [],
+    "capabilities_none": []
+  },
+  "capabilities": [
+    "gpu.virtio",
+    "cpu.sse4_2",
+    "boot.uefi"
+  ],
+  "hal": {
+    "graphics.allocator": "gbm",
+    "graphics.composer": "fbdev",
+    "video.accel": "none",
+    "audio.primary": "virtio"
+  },
+  "display": {
+    "preferred": "1024x768"
+  },
+  "quirks": [
+    "safe-clone"
+  ],
+  "warnings": [
+    "QEMU safe path: gbm + fbdev clone; no AIDL allocator required",
+    "QEMU is not a hardware test; UI may be slow under TCG"
+  ],
+  "conflicts": [],
+  "comments": "QEMU/virtio-gpu: safe graphics (GRALLOC=gbm, HWC_HIDL=default-2.1, HWACCEL=0). The old drmfb path had drmWaitBlank/gralloc.gbm failures; clone avoids the missing AIDL allocator.",
+  "backend": {
+    "GRALLOC": "gbm",
+    "HWC_HIDL": "default-2.1",
+    "HWACCEL": "0"
+  },
+  "actions": [
+    {
+      "type": "setprop",
+      "phase": "runtime",
+      "key": "persist.vendor.hw.gpu",
+      "value": "virtio"
+    }
+  ]
+}

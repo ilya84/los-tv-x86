@@ -45,12 +45,21 @@ ADVANCED_ARGS=(
 	"No hwaccel: HWACCEL=0"
 )
 
-disk="$(prepare_grub_to_access_device "$GRUB_DEVICE")"
+# los-tv: grub-probe на live-хосте может не найти target-устройство
+# (dont-chroot: true). Не валим весь grub-mkconfig: без UUID останутся
+# строки с ROOT=$GRUB_DEVICE, а grub.cfg всё равно будет создан.
+disk=""
+if [ -n "${GRUB_DEVICE:-}" ]; then
+	disk="$(prepare_grub_to_access_device "$GRUB_DEVICE" 2>/dev/null)" || disk=""
+fi
 
 # Extra indentation to add to menu entries in a submenu. We're not in a submenu
 # yet, so it's empty. In a submenu it will be equal to '\t' (one tab).
 ROOT_DEVICE=$GRUB_DEVICE
-ROOT_UUID=$(${grub_probe} --device "$ROOT_DEVICE" --target=fs_uuid 2>/dev/null)
+ROOT_UUID=""
+if [ -n "${ROOT_DEVICE:-}" ]; then
+	ROOT_UUID=$(${grub_probe} --device "$ROOT_DEVICE" --target=fs_uuid 2>/dev/null) || ROOT_UUID=""
+fi
 
 [ "$ROOT_UUID" ] && ROOT_DEVICE="UUID=$ROOT_UUID"
 
@@ -137,6 +146,21 @@ if [ "$LOSTV_INIT" != "1" ]; then
 	fi
 	set LOSTV_INIT=1
 fi
+# los-tv G5b: профиль для основного пункта. hwprofile.cfg сохраняется
+# установщиком (auto по умолчанию); ручная правка переживает перезагрузку.
+if [ -f $prefix/hwprofile.cfg ]; then
+	source $prefix/hwprofile.cfg
+fi
+if [ "$HWPROFILE" = "" ]; then
+	set HWPROFILE=auto
+fi
+if [ "$HWPROFILE" = "auto" ]; then
+	set HWC_PROFILE=""
+else
+	set HWC_PROFILE="androidboot.hwprofile=$HWPROFILE"
+fi
+export HWPROFILE
+export HWC_PROFILE
 # Пункт по умолчанию — основной (первый). saved_entry не используем: после
 # захода в подменю GRUB пишет туда вложенный «путь» и следующая загрузка
 # открывала бы подменю (баг 2026-10-19).
@@ -213,7 +237,11 @@ echo "fi"
 
 # Основной пункт — активный слот из android.cfg. Динамический заголовок:
 # «BlissOS (to SideLoad)» / «BlissOS (to Recovery)» вместо простого «BlissOS».
-emit_entry save "\$MODE_SUFFIX" "-\$SLOT" "\$BOOT_MODE" "\$SLOT" "\$RECOVERY_EXTRA" 1
+emit_entry save "\$MODE_SUFFIX" "-\$SLOT" "\$BOOT_MODE" "\$SLOT" "\$RECOVERY_EXTRA \$HWC_PROFILE" 1
+
+# los-tv G5b: быстрый safe mode без ручного выбора профиля.
+# generic-safe всегда доступен; Android остаётся Enforcing.
+emit_entry nosave " - Safe mode (generic-safe)" "-Safe-\$SLOT" normal "\$SLOT" "androidboot.hwprofile=generic-safe androidboot.selinux=enforcing"
 
 # Компактное Recovery рядом с основным пунктом: stock-подменю "Recovery modes"
 # убрано (тема рисует ~6 строк, иначе пункты уезжают за экран).
@@ -227,11 +255,46 @@ emit_entry nosave " - Recovery (ignore first eth)" "-Recovery-ignore-first-eth-\
 	emit_entry nosave " - Установить проприетарные компоненты" "-Recovery-addon-\$SLOT" recovery "\$SLOT" "androidboot.force_normal_boot=0 androidboot.los_tv_addon=1 androidboot.selinux=permissive" | grub_add_tab
 echo "}"
 
+# los-tv: hardware profile import/select/rollback from recovery.
+# The importer runs before Android, reads JSON/.hwp from USB/SD or
+# /sdcard/Download/hwprofiles, writes /metadata and reboots.
+echo "submenu 'Hardware profile (recovery import)' --class submenu ${CLASS} \$menuentry_id_option '${OS}-${TITLE// /_}-HwImport' {"
+emit_entry nosave " - Install from USB/SD" "-HwImport-install-\$SLOT" recovery "\$SLOT" "androidboot.force_normal_boot=0 androidboot.los_tv_hwprofile_action=install androidboot.selinux=permissive" | grub_add_tab
+emit_entry nosave " - Install + select first" "-HwImport-install-select-\$SLOT" recovery "\$SLOT" "androidboot.force_normal_boot=0 androidboot.los_tv_hwprofile_action=install-select androidboot.selinux=permissive" | grub_add_tab
+emit_entry nosave " - Select installed profile" "-HwImport-select-\$SLOT" recovery "\$SLOT" "androidboot.force_normal_boot=0 androidboot.los_tv_hwprofile_action=select androidboot.selinux=permissive" | grub_add_tab
+emit_entry nosave " - Rollback to previous" "-HwImport-rollback-\$SLOT" recovery "\$SLOT" "androidboot.force_normal_boot=0 androidboot.los_tv_hwprofile_action=rollback androidboot.selinux=permissive" | grub_add_tab
+emit_entry nosave " - Reset to auto" "-HwImport-auto-\$SLOT" recovery "\$SLOT" "androidboot.force_normal_boot=0 androidboot.los_tv_hwprofile_action=auto androidboot.selinux=permissive" | grub_add_tab
+echo "}"
+
+# los-tv: hardware pack install from recovery (pack v1, /metadata MVP).
+echo "submenu 'Hardware pack (recovery import)' --class submenu ${CLASS} \$menuentry_id_option '${OS}-${TITLE// /_}-HwPack' {"
+emit_entry nosave " - Install pack from USB/SD" "-HwPack-install-\$SLOT" recovery "\$SLOT" "androidboot.force_normal_boot=0 androidboot.los_tv_hwprofile_action=pack-install androidboot.selinux=permissive" | grub_add_tab
+emit_entry nosave " - Install pack + select profile" "-HwPack-install-select-\$SLOT" recovery "\$SLOT" "androidboot.force_normal_boot=0 androidboot.los_tv_hwprofile_action=pack-install-select androidboot.selinux=permissive" | grub_add_tab
+echo "}"
+# los-tv S2: hardware probe/report without Android.
+echo "submenu 'Hardware probe (collect report)' --class submenu ${CLASS} \$menuentry_id_option '${OS}-${TITLE// /_}-HwProbe' {"
+emit_entry nosave " - Collect report to /hw/reports" "-HwProbe-\$SLOT" recovery "\$SLOT" "androidboot.force_normal_boot=0 androidboot.los_tv_hwprofile_action=probe androidboot.selinux=permissive" | grub_add_tab
+echo "}"
+
 # Ручной выбор слота. savedefault здесь НЕ вызывается: иначе GRUB запомнил бы
 # ручной выбор и перестал по умолчанию грузить активный слот.
 echo "submenu '$(echo "Slot selection (manual)" | grub_quote)' --class submenu ${CLASS} \$menuentry_id_option '${OS}-${TITLE// /_}-Slot-selection' {"
 emit_entry nosave " - Boot slot A" "-Slot-A" normal "_a" "" | grub_add_tab
 emit_entry nosave " - Boot slot B" "-Slot-B" normal "_b" "" | grub_add_tab
+echo "}"
+
+# los-tv G5b: ручной выбор hardware profile на одну загрузку.
+# Auto — обычный режим (initrd/hwdetect выбирает built-in профиль).
+# Safe — generic-safe; остальные пункты — для диагностики/подбора.
+echo "submenu '$(echo "Hardware profile (manual)" | grub_quote)' --class submenu ${CLASS} \$menuentry_id_option '${OS}-${TITLE// /_}-HwProfile' {"
+emit_entry nosave " - Auto (detect)" "-Hw-Auto-\$SLOT" normal "\$SLOT" "androidboot.selinux=enforcing" | grub_add_tab
+emit_entry nosave " - Safe / generic-safe" "-Hw-Safe-\$SLOT" normal "\$SLOT" "androidboot.hwprofile=generic-safe androidboot.selinux=enforcing" | grub_add_tab
+emit_entry nosave " - Intel Valleyview (Bay Trail)" "-Hw-Valleyview-\$SLOT" normal "\$SLOT" "androidboot.hwprofile=intel-valleyview androidboot.selinux=enforcing" | grub_add_tab
+emit_entry nosave " - Intel generic" "-Hw-Intel-\$SLOT" normal "\$SLOT" "androidboot.hwprofile=intel-generic androidboot.selinux=enforcing" | grub_add_tab
+emit_entry nosave " - AMD Radeon" "-Hw-Radeon-\$SLOT" normal "\$SLOT" "androidboot.hwprofile=amd-radeon androidboot.selinux=enforcing" | grub_add_tab
+emit_entry nosave " - AMD C-60 compat (diagnostic)" "-Hw-C60-\$SLOT" normal "\$SLOT" "androidboot.hwprofile=amd-c60-compat androidboot.selinux=enforcing" | grub_add_tab
+emit_entry nosave " - QEMU / virtio (experimental)" "-Hw-Virtio-\$SLOT" normal "\$SLOT" "androidboot.hwprofile=virtio androidboot.selinux=enforcing" | grub_add_tab
+emit_entry nosave " - Reset profile state (guard)" "-Hw-Reset-\$SLOT" normal "\$SLOT" "androidboot.hwprofile=reset androidboot.selinux=enforcing" | grub_add_tab
 echo "}"
 
 # Выбор разрешения экрана. Заголовок показывает текущий выбор; кавычки
@@ -250,3 +313,7 @@ echo "	submenu \"Kmsg log: \$KMSWORD\" --class submenu ${CLASS} \$menuentry_id_o
 echo "		configfile \$prefix/kmsglog-menu.cfg"
 echo "	}"
 echo "}"
+
+# Явный успешный код: grub-mkconfig запускает helper'ы с set -e и без
+# этого любая последняя неудачная команда оставила бы установку без grub.cfg.
+exit 0

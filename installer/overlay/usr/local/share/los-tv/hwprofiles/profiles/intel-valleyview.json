@@ -1,0 +1,72 @@
+{
+  "schema": "los-tv.hwprofile/1",
+  "id": "intel-valleyview",
+  "name": "Intel Valleyview / Bay Trail (drmfb + gbm)",
+  "version": "0.1.0",
+  "priority": 55,
+  "base_min": "23.2-rc2",
+  "base_max": "23.2.x",
+  "kernel_abi": "6.18-x86_64",
+  "arch": "x86_64",
+  "match": {
+    "capabilities_all": [
+      "gpu.intel.baytrail"
+    ],
+    "capabilities_any": [],
+    "capabilities_none": []
+  },
+  "capabilities": [
+    "gpu.intel",
+    "gpu.intel.gen7",
+    "gpu.intel.baytrail",
+    "audio.hda",
+    "display.edp",
+    "boot.uefi"
+  ],
+  "hal": {
+    "graphics.allocator": "gbm",
+    "graphics.composer": "drmfb",
+    "video.accel": "vaapi",
+    "audio.primary": "hda"
+  },
+  "display": {
+    "preferred": "1600x900"
+  },
+  "quirks": [
+    "drmfb-gbm",
+    "i915-gen<9-avoid-alpha-bits",
+    "i915-gen<9-disable-planes",
+    "vulkan-intel-hasvk"
+  ],
+  "warnings": [
+    "Bay Trail i915: drm_hwcomposer 2.4 aborts SurfaceFlinger with 'No matching frame rate modes' on eDP; use drmfb + gbm",
+    "actions are not executed in G5a; runtime fix is init.sh ca4150f (PCI 0f31/0f32/0f33)"
+  ],
+  "conflicts": [],
+  "comments": "X751MJ (Pentium N3540, i915 8086:0f31, eDP 1600x900). Confirmed: HWC_HIDL=drmfb GRALLOC=gbm boots, Enforcing, 1600x900@60. intel-generic (minigbm/drm_minigbm) is wrong for this GPU. This profile is data-only until the action executor lands.",
+  "backend": {
+    "GRALLOC": "gbm",
+    "HWC": "drmfb",
+    "HWC_HIDL": "drmfb"
+  },
+  "actions": [
+    {
+      "type": "setprop",
+      "phase": "early",
+      "key": "ro.hardware.gralloc",
+      "value": "gbm"
+    },
+    {
+      "type": "setprop",
+      "phase": "early",
+      "key": "debug.sf.hwc_service_name",
+      "value": "drmfb"
+    },
+    {
+      "type": "setprop",
+      "phase": "runtime",
+      "key": "persist.vendor.hw.gpu",
+      "value": "intel-valleyview"
+    }
+  ]
+}

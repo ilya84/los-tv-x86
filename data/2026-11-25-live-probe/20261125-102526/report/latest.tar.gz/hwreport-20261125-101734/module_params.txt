@@ -1,0 +1,19 @@
+# safe module parameters (allowlist)
+## usbcore
+authorized_default=-1
+autosuspend=2
+blinkenlights=N
+initial_descriptor_timeout=5000
+nousb=N
+old_scheme_first=N
+quirks=
+usbfs_memory_mb=16
+usbfs_snoop=N
+usbfs_snoop_max=65536
+use_both_schemes=Y
+## drm
+debug=
+edid_firmware=
+edid_fixup=
+timestamp_precision_usec=
+vblankoffdelay=

@@ -11,6 +11,17 @@
 # принимается, но аргумент загрузчика игнорируется; остальные аргументы
 # (например, -d) передаются calamares.
 
+# los-tv S2: GRUB hardware probe entry.  The live session autostarts
+# Calamares; this hook guarantees the probe runs even if rcS.d is skipped
+# or starts too early.  Normal Try/Install entries are untouched.
+if grep -q 'los_tv_probe=1' /proc/cmdline 2>/dev/null; then
+	if [ -x /usr/local/bin/los-tv-live-probe ]; then
+		exec /usr/local/bin/los-tv-live-probe
+	fi
+	echo "los-tv-live-probe: missing /usr/local/bin/los-tv-live-probe" >/dev/console 2>/dev/null || true
+	exit 1
+fi
+
 case "$1" in
 grub | refind | none) shift ;;
 esac
@@ -26,4 +37,19 @@ for path in /usr/share /etc; do
 	fi
 done
 
-exec calamares "$@"
+# los-tv: диагностика без SSH. Снимок live-системы до запуска и полный
+# сбор (включая target sda2/sda1) после Calamares — даже если установка
+# завершилась ошибкой. Логи кладутся на целевой диск и ESP.
+DIAG=/usr/local/bin/los-tv-installer-diag
+if [ -x "$DIAG" ]; then
+	"$DIAG" snapshot --phase pre >/dev/null 2>&1 || true
+fi
+
+calamares "$@"
+rc=$?
+
+if [ -x "$DIAG" ]; then
+	"$DIAG" collect --phase post --rc "$rc" >/dev/null 2>&1 || true
+fi
+
+exit "$rc"

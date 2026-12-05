@@ -1,0 +1,28 @@
+fingerprint: dmi:QEMU:Standard_PC_(i440FX_+_PIIX,_1996);pci:0x020000:1af4:1000,0x030000:1234:1111;cpu:7e67da2a
+base: 23.2-rc2   kernel: 6.1
+capabilities: acpi cpu.avx cpu.avx2 cpu.sse4_1 cpu.sse4_2 cpu.x86_64 firmware.inventory gpu.bochs gpu.bochs-drm modules.alias_match network.ethernet storage.ide virtio
+selected: generic-safe (source=safe, priority=0)
+profile: /tmp/los-tv-kit/profiles/generic-safe.json
+boot-guard: inactive (attempts=0)
+warnings:
+  - missing: acpi.tables
+  - missing: audio.asound_cards
+  - missing: audio.sysfs
+  - missing: dmi.board_name
+  - missing: dmi.board_serial
+  - missing: dmi.board_vendor
+  - missing: dmi.board_version
+  - missing: dmi.chassis_serial
+  - missing: dmi.product_serial
+  - missing: dmi.product_uuid
+  - safe fallback: fbdev clone + ANGLE over GBM; performance is low; gralloc.default is known to hang on e3000n
+actions (not executed in S4; phase shown):
+  (none)
+candidates:
+  [ ] amd-c60-compat     p=60   source=builtin   kernel ABI 6.18-x86_64 != 6.1
+  [ ] amd-radeon         p=50   source=builtin   kernel ABI 6.18-x86_64 != 6.1
+  [x] generic-safe       p=0    source=builtin   match
+  [ ] intel-generic      p=50   source=builtin   kernel ABI 6.18-x86_64 != 6.1
+  [ ] intel-valleyview   p=55   source=builtin   kernel ABI 6.18-x86_64 != 6.1
+  [ ] virtio             p=50   source=builtin   kernel ABI 6.18-x86_64 != 6.1
+  [x] generic-safe       p=0    source=safe      fallback

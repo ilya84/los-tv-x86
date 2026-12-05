@@ -102,5 +102,17 @@ def run():
         if os.path.isdir('/sys/firmware/efi'):
             print("none /sys/firmware/efi/efivars efivarfs defaults defaults", file=fstab_file)
 
+    # los-tv: /hw is a dedicated persistent volume for hardware packs.  It
+    # lives next to boot/data/metadata on the install container and is
+    # bind-mounted at /hw by init; it is separate from /data and survives
+    # a data reset/OTA.
+    hw_dir = os.path.join(root_mount_point, "hw")
+    try:
+        os.makedirs(os.path.join(hw_dir, "packs"), mode=0o755, exist_ok=True)
+        os.chmod(hw_dir, 0o755)
+        os.chmod(os.path.join(hw_dir, "packs"), 0o755)
+    except OSError as exc:
+        libcalamares.utils.warning("Cannot create {}/packs: {}".format(hw_dir, exc))
+
     libcalamares.job.setprogress(1.0)
     return None

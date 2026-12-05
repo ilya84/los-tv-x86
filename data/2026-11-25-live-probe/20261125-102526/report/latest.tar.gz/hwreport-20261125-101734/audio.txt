@@ -1,0 +1,12 @@
+# Audio
+## /proc/asound/cards
+unavailable
+
+## /proc/asound/codecs
+unavailable (optional)
+
+## aplay -l
+unavailable
+
+## /sys/class/sound
+unavailable

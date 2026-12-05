@@ -1,0 +1,466 @@
+#!/bin/sh
+# los-tv live-ISO hardware probe.
+#
+# Booted from the installer ISO GRUB entry:
+#   Hardware probe (live)
+# which passes INSTALL=install.sfs los_tv_probe=1.
+#
+# The installer live rootfs is a Linux environment; this script runs from
+# /etc/rcS.d before X/Calamares, so it does not depend on Android init or on
+# graphics working on unknown hardware.  It writes a hwprobe report to a
+# writable partition on the same USB stick (ESP, Ventoy, or a partition
+# labelled LOSTVREPORT), or keeps it in /tmp and starts an HTTP server.
+#
+# Test mode (on a normal Linux host, no USB/poweroff):
+#   LOS_TV_PROBE_TEST=1 sh los-tv-live-probe
+
+set -u
+
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+KIT=${LOS_TV_PROBE_KIT:-/usr/local/share/los-tv/hwprofiles}
+LOG=/tmp/los-tv-live-probe.log
+STAGE=/tmp/los-tv-reports
+MNT=/run/los-tv-report
+PUBLISH=
+PUBLISH_KIND=
+LOOPDEV=
+PERSISTENT=0
+PUBLISHED=0
+ARCHIVE_NAME=
+TEST=${LOS_TV_PROBE_TEST:-0}
+
+mkdir -p /run /tmp 2>/dev/null || true
+if ! { : > "$LOG"; } 2>/dev/null; then
+    LOG=/run/los-tv-live-probe.log
+    : > "$LOG" 2>/dev/null || LOG=/dev/null
+fi
+exec >>"$LOG" 2>&1
+if ! mkdir -p "$STAGE" 2>/dev/null; then
+    STAGE=/run/los-tv-reports
+    mkdir -p "$STAGE" 2>/dev/null || STAGE=/var/tmp/los-tv-reports
+    mkdir -p "$STAGE" 2>/dev/null || true
+fi
+
+TTY=/dev/tty1
+GUI_PID=
+SPIN_PID=
+UI_CONSOLE=0
+
+say() {
+    printf '%s\n' "$*"
+    ( printf 'los-tv-live-probe: %s\n' "$*" > /dev/kmsg ) 2>/dev/null || true
+    ( printf '%s\n' "$*" > /dev/console ) 2>/dev/null || true
+    ( printf '%s\n' "$*" > "$TTY" ) 2>/dev/null || true
+}
+
+console_ui() {
+    [ -w "$TTY" ] || return 0
+    command -v chvt >/dev/null 2>&1 && chvt 1 2>/dev/null || true
+    printf '\033[2J\033[H' > "$TTY" 2>/dev/null || true
+    {
+        printf 'los-tv hardware probe\n'
+        printf '=====================\n\n'
+        printf 'Собираю отчёт о железе. Ничего не устанавливается.\n'
+        printf 'Это может занять несколько минут.\n\n'
+    } > "$TTY" 2>/dev/null || true
+    UI_CONSOLE=1
+}
+
+ui_start() {
+    if [ -n "${DISPLAY:-}" ] && command -v zenity >/dev/null 2>&1; then
+        zenity --progress --pulsate --title='los-tv hardware probe' \
+            --text='Собираю отчёт о железе... Это может занять несколько минут.' \
+            --width=440 >/dev/null 2>&1 &
+        GUI_PID=$!
+        sleep 1
+        if kill -0 "$GUI_PID" 2>/dev/null; then
+            return 0
+        fi
+        GUI_PID=
+    fi
+    console_ui
+}
+
+ui_stop() {
+    [ -n "${GUI_PID:-}" ] && kill "$GUI_PID" 2>/dev/null || true
+    GUI_PID=
+}
+
+ui_info() {
+    [ -n "${DISPLAY:-}" ] && command -v zenity >/dev/null 2>&1 || return 0
+    zenity --info --title='los-tv hardware probe' --text="$*" --width=440 \
+        >/dev/null 2>&1 &
+    sleep 5
+}
+
+spinner_start() {
+    [ "$UI_CONSOLE" = 1 ] || return 0
+    [ -w "$TTY" ] || return 0
+    (
+        _i=0
+        while :; do
+            case $((_i % 4)) in
+                0) _c='|' ;; 1) _c='/' ;; 2) _c='-' ;; *) _c='\' ;;
+            esac
+            printf '\r[%s] collecting hardware report... ' "$_c" > "$TTY" 2>/dev/null || true
+            _i=$((_i + 1))
+            sleep 1
+        done
+    ) &
+    SPIN_PID=$!
+}
+
+spinner_stop() {
+    [ -n "${SPIN_PID:-}" ] && kill "$SPIN_PID" 2>/dev/null || true
+    SPIN_PID=
+    [ "$UI_CONSOLE" = 1 ] && printf '\r\033[K' > "$TTY" 2>/dev/null || true
+}
+
+ensure_block_nodes() {
+    _sys=
+    _name=
+    _devid=
+    _maj=
+    _min=
+    _hexmaj=
+    _hexmin=
+    _cur=
+    for _sys in /sys/class/block/*; do
+        [ -d "$_sys" ] || continue
+        _name=${_sys##*/}
+        [ -r "$_sys/dev" ] || continue
+        _devid=$(cat "$_sys/dev" 2>/dev/null) || continue
+        _maj=${_devid%%:*}
+        _min=${_devid##*:}
+        _hexmaj=$(printf '%x' "$_maj" 2>/dev/null) || continue
+        _hexmin=$(printf '%x' "$_min" 2>/dev/null) || continue
+        _cur=$(stat -c '%t:%T' "/dev/$_name" 2>/dev/null || true)
+        if [ "$_cur" != "$_hexmaj:$_hexmin" ]; then
+            rm -f "/dev/$_name" 2>/dev/null || true
+            if mknod "/dev/$_name" b "$_maj" "$_min" 2>/dev/null; then
+                say "created missing block node /dev/$_name ($_maj:$_min)"
+            fi
+        fi
+    done
+}
+
+cleanup_mount() {
+    umount "$MNT" 2>/dev/null || true
+    if [ -n "${LOOPDEV:-}" ]; then
+        losetup -d "$LOOPDEV" 2>/dev/null || true
+        LOOPDEV=""
+    fi
+}
+
+cleanup_all() {
+    spinner_stop
+    ui_stop
+    cleanup_mount
+}
+trap cleanup_all EXIT
+trap 'cleanup_all; exit 130' INT TERM HUP
+
+if [ "$TEST" != 1 ]; then
+    grep -q 'los_tv_probe=1' /proc/cmdline 2>/dev/null || exit 0
+fi
+
+say "=== los-tv live probe $(date -u +%FT%TZ) ==="
+say "cmdline: $(cat /proc/cmdline 2>/dev/null)"
+ui_start
+
+# Explicit destination from GRUB: los_tv_probe_dest=/dev/sdX2 or a directory.
+# LOS_TV_PROBE_DEST is a test/debug override.
+DEST=${LOS_TV_PROBE_DEST:-}
+for arg in $(cat /proc/cmdline 2>/dev/null); do
+    case "$arg" in
+        los_tv_probe_dest=*) DEST=${arg#*=} ;;
+    esac
+done
+
+find_label() {
+    _label=$1
+    for _dev in /dev/sd* /dev/nvme* /dev/mmcblk* /dev/vd*; do
+        [ -b "$_dev" ] || continue
+        [ "$(blkid -o value -s LABEL "$_dev" 2>/dev/null)" = "$_label" ] || continue
+        printf '%s\n' "$_dev"
+        return 0
+    done
+    return 1
+}
+
+disk_of() {
+    _src=$1
+    case "$_src" in
+        /dev/sd[a-z]) printf '%s\n' "$_src" ;;
+        /dev/sd[a-z][0-9]*) printf '%s\n' "${_src%[0-9]*}" ;;
+        /dev/nvme[0-9]n[0-9]) printf '%s\n' "$_src" ;;
+        /dev/nvme[0-9]n[0-9]p[0-9]*) printf '%s\n' "${_src%p[0-9]*}" ;;
+        /dev/mmcblk[0-9]) printf '%s\n' "$_src" ;;
+        /dev/mmcblk[0-9]p[0-9]*) printf '%s\n' "${_src%p[0-9]*}" ;;
+        /dev/vd[a-z]) printf '%s\n' "$_src" ;;
+        /dev/vd[a-z][0-9]*) printf '%s\n' "${_src%[0-9]*}" ;;
+    esac
+}
+
+try_mount() {
+    _dev=$1
+    _src=$_dev
+    mkdir -p "$MNT" 2>/dev/null || return 1
+    cleanup_mount
+    if ! mount -o rw,noatime "$_src" "$MNT" 2>/dev/null; then
+        say "direct mount failed: $_dev; trying loop"
+        if ! command -v losetup >/dev/null 2>&1; then
+            say "losetup not found; mount failed: $_dev"
+            return 1
+        fi
+        LOOPDEV=$(losetup -f --show "$_dev" 2>/dev/null || true)
+        if [ -z "$LOOPDEV" ]; then
+            say "losetup failed: $_dev"
+            return 1
+        fi
+        _src=$LOOPDEV
+        if ! mount -o rw,noatime "$_src" "$MNT" 2>/dev/null; then
+            say "loop mount failed: $_dev via $LOOPDEV"
+            cleanup_mount
+            return 1
+        fi
+        say "mounted $_dev via $LOOPDEV"
+    fi
+    _free=$(df -k "$MNT" 2>/dev/null | awk 'NR==2 {print $4}')
+    if [ -z "$_free" ] || [ "$_free" -lt 128 ]; then
+        say "not enough free space on $_dev ($_free KiB)"
+        cleanup_mount
+        return 1
+    fi
+    if [ -d "$MNT/EFI" ] || [ -d "$MNT/efi" ]; then
+        PUBLISH="$MNT/EFI/los-tv/reports"
+    else
+        PUBLISH="$MNT/los-tv-reports"
+    fi
+    mkdir -p "$PUBLISH" 2>/dev/null || {
+        say "cannot create $PUBLISH"
+        cleanup_mount
+        return 1
+    }
+    PERSISTENT=1
+    if [ -n "$LOOPDEV" ]; then
+        PUBLISH_KIND="loop:$_dev:$LOOPDEV"
+    else
+        PUBLISH_KIND="block:$_dev"
+    fi
+    return 0
+}
+
+ensure_block_nodes
+
+# 0. explicit directory (for testing / custom field kits)
+if [ -n "$DEST" ] && [ -d "$DEST" ]; then
+    PUBLISH=$DEST
+    PERSISTENT=1
+    PUBLISH_KIND="dir:$DEST"
+fi
+
+# 1. dedicated report partition
+if [ -z "$PUBLISH" ]; then
+    _dev=$(find_label LOSTVREPORT 2>/dev/null) && try_mount "$_dev"
+fi
+
+# 2. Ventoy data partition
+if [ -z "$PUBLISH" ]; then
+    _dev=$(find_label Ventoy 2>/dev/null) && try_mount "$_dev"
+fi
+
+# 3. ESP on the same disk as the mounted ISO (/cdrom)
+if [ -z "$PUBLISH" ]; then
+    _src=$(awk '$2 == "/cdrom" {print $1; exit}' /proc/mounts 2>/dev/null)
+    _disk=$(disk_of "$_src")
+    if [ -n "$_disk" ]; then
+        for _part in "$_disk"*; do
+            [ "$_part" = "$_disk" ] && continue
+            [ -b "$_part" ] || continue
+            case "$(blkid -o value -s TYPE "$_part" 2>/dev/null)" in
+                vfat|fat|fat32|exfat) try_mount "$_part" && break ;;
+            esac
+        done
+    fi
+fi
+
+# 4. any removable disk with a FAT/exFAT partition
+if [ -z "$PUBLISH" ]; then
+    for _blk in /sys/block/sd* /sys/block/mmcblk*; do
+        [ -d "$_blk" ] || continue
+        [ "$(cat "$_blk/removable" 2>/dev/null)" = 1 ] || continue
+        _disk=/dev/$(basename "$_blk")
+        for _part in "$_disk"*; do
+            [ "$_part" = "$_disk" ] && continue
+            [ -b "$_part" ] || continue
+            case "$(blkid -o value -s TYPE "$_part" 2>/dev/null)" in
+                vfat|fat|fat32|exfat) try_mount "$_part" && break 2 ;;
+            esac
+        done
+    done
+fi
+
+# 5. fallback: keep in tmpfs and serve over HTTP
+if [ -z "$PUBLISH" ]; then
+    PUBLISH="$STAGE"
+    PERSISTENT=0
+    PUBLISH_KIND="tmp"
+    say "no writable USB partition found; report stays in $STAGE"
+fi
+
+say "report destination: $PUBLISH ($PUBLISH_KIND)"
+
+# ---------- collect ----------
+if [ ! -r "$KIT/hwprobe.sh" ]; then
+    say "missing $KIT/hwprobe.sh"
+    exit 1
+fi
+
+say "collecting hardware report (may take several minutes)..."
+spinner_start
+rm -rf "$STAGE"/hwreport-* 2>/dev/null || true
+_out=$(sh "$KIT/hwprobe.sh" --out "$STAGE" 2>&1)
+_rc=$?
+spinner_stop
+printf '%s\n' "$_out"
+REPORT=$(printf '%s\n' "$_out" | sed -n 's/^hwprobe: report directory: //p' | tail -n 1)
+if [ -z "$REPORT" ] || [ ! -d "$REPORT" ]; then
+    REPORT=$(ls -dt "$STAGE"/hwreport-* 2>/dev/null | head -n 1)
+fi
+if [ "$_rc" -ne 0 ] || [ -z "$REPORT" ] || [ ! -d "$REPORT" ]; then
+    say "hwprobe failed (rc=$_rc); see $LOG"
+    exit 1
+fi
+say "collected: $REPORT"
+
+# Supplementary dry-run selection.  Use the full report, not a second minimal
+# probe: PCI/GPU data is present even without a DRM driver.
+if [ -r "$KIT/hwdetect.sh" ]; then
+    mkdir -p "$REPORT/extra" 2>/dev/null || true
+    mkdir -p /tmp/los-tv-state 2>/dev/null || true
+    sh "$KIT/hwdetect.sh" --report "$REPORT" --profiles "$KIT/profiles" \
+        --state /tmp/los-tv-state --explain \
+        > "$REPORT/extra/hwdetect-explain.txt" 2>&1 || true
+    sh "$KIT/hwdetect.sh" --report "$REPORT" --profiles "$KIT/profiles" \
+        --state /tmp/los-tv-state --json \
+        > "$REPORT/extra/hwdetect.json" 2>&1 || true
+fi
+
+{
+    printf 'host=live-iso\n'
+    printf 'created=%s\n' "$(date -u +%FT%TZ)"
+    printf 'cmdline=%s\n' "$(cat /proc/cmdline 2>/dev/null)"
+    printf 'publish=%s\n' "$PUBLISH"
+    printf 'publish_kind=%s\n' "$PUBLISH_KIND"
+    printf 'kernel=%s\n' "$(uname -a 2>/dev/null)"
+    printf '\n## lsblk\n'
+    lsblk -o NAME,SIZE,TYPE,FSTYPE,LABEL,MOUNTPOINTS 2>/dev/null || true
+    printf '\n## mounts\n'
+    cat /proc/mounts 2>/dev/null
+} > "$REPORT/extra/live-probe.txt" 2>&1 || true
+
+# Refresh the report checksums after extra/ was added.
+(
+    cd "$REPORT" || exit 1
+    find . -type f ! -name files.sha256 -exec sha256sum {} \; 2>/dev/null | sort \
+        > files.sha256
+)
+
+# Stable archive name for the field kit.
+_base=$(basename "$REPORT")
+rm -f "$STAGE/latest.tar.gz" "$STAGE/latest.tar.gz.sha256" 2>/dev/null || true
+if tar -czf "$STAGE/latest.tar.gz" -C "$STAGE" "$_base" 2>/dev/null; then
+    ( cd "$STAGE" && sha256sum latest.tar.gz > latest.tar.gz.sha256 )
+    say "archive: $STAGE/latest.tar.gz"
+else
+    say "tar failed; report directory remains at $REPORT"
+fi
+
+# ---------- publish ----------
+ARCHIVE="$STAGE/latest.tar.gz"
+if [ -s "$ARCHIVE" ] && [ "$PUBLISH" != "$STAGE" ]; then
+    _base=latest
+    _n=0
+    while [ -e "$PUBLISH/$_base.tar.gz" ]; do
+        _n=$((_n + 1))
+        _base="latest$_n"
+    done
+    ARCHIVE_NAME="$_base.tar.gz"
+    if cp -f "$ARCHIVE" "$PUBLISH/$ARCHIVE_NAME" 2>/dev/null; then
+        (
+            cd "$PUBLISH" || exit 1
+            sha256sum "$ARCHIVE_NAME" > "$ARCHIVE_NAME.sha256"
+        ) 2>/dev/null || true
+        PUBLISHED=1
+        _created=$(date -u +%FT%TZ)
+        _fp=$(sed -n 's/^fingerprint: //p' "$REPORT/extra/hwdetect-explain.txt" 2>/dev/null | head -n 1)
+        _sel=$(sed -n 's/^selected: //p' "$REPORT/extra/hwdetect-explain.txt" 2>/dev/null | head -n 1)
+        if [ ! -f "$PUBLISH/README.txt" ]; then
+            {
+                printf 'los-tv live hardware probe\n'
+                printf '==========================\n\n'
+                printf 'Reports are never overwritten.  Each run adds a new\n'
+                printf 'latest.tar.gz / latest1.tar.gz / latest2.tar.gz ...\n\n'
+                printf 'Extract on a PC:\n'
+                printf '  tar -xzf latestN.tar.gz\n'
+                printf '  cd hwreport-*\n'
+                printf '  sha256sum -c files.sha256\n\n'
+                printf 'The report is sanitized by default (serials/UUIDs/MACs redacted).\n'
+            } > "$PUBLISH/README.txt" 2>/dev/null || true
+        fi
+        {
+            printf '%s\t%s\t%s\t%s\n' "$_created" "$ARCHIVE_NAME" "$_sel" "$_fp"
+        } >> "$PUBLISH/INDEX.txt" 2>/dev/null || true
+        {
+            printf '\n%s\n  archive: %s\n  selected: %s\n  fingerprint: %s\n' \
+                "$_created" "$ARCHIVE_NAME" "$_sel" "$_fp"
+        } >> "$PUBLISH/README.txt" 2>/dev/null || true
+        sync
+        say "published: $PUBLISH/$ARCHIVE_NAME"
+    else
+        say "publish failed (disk full/read-only): $PUBLISH/$ARCHIVE_NAME"
+    fi
+fi
+
+# ---------- finish ----------
+if [ "$TEST" = 1 ]; then
+    say "test mode: report is in $STAGE"
+    exit 0
+fi
+
+if [ "$PERSISTENT" = 1 ] && [ "$PUBLISHED" = 1 ]; then
+    sync
+    cleanup_mount
+    ui_stop
+    ui_info "Отчёт сохранён:\n$PUBLISH/$ARCHIVE_NAME\n\nВыключаюсь через 10 секунд."
+    say "done; powering off in 10 seconds"
+    sleep 10
+    poweroff -f 2>/dev/null || reboot -f 2>/dev/null || true
+else
+    if [ ! -f "$STAGE/index.html" ]; then
+        {
+            printf '<!doctype html><html><head><meta charset="utf-8"><title>los-tv probe</title></head><body>'
+            printf '<h1>los-tv hardware probe</h1>'
+            printf '<p>Отчёт готов. Скачай <a href="latest.tar.gz">latest.tar.gz</a> и проверь .sha256.</p>'
+            printf '</body></html>\n'
+        } > "$STAGE/index.html" 2>/dev/null || true
+    fi
+    say "report kept in $STAGE; starting HTTP server on port 8081"
+    if command -v busybox >/dev/null 2>&1; then
+        busybox httpd -f -p 8081 -h "$STAGE" >>"$LOG" 2>&1 &
+        say "http://<installer-ip>:8081/latest.tar.gz (busybox httpd)"
+    elif command -v python3 >/dev/null 2>&1; then
+        (
+            cd "$STAGE" || exit 1
+            python3 -m http.server 8081 --bind 0.0.0.0
+        ) >>"$LOG" 2>&1 &
+        say "http://<installer-ip>:8081/latest.tar.gz (python3)"
+    else
+        say "no HTTP server: busybox/python3 not found; report: $STAGE"
+    fi
+    say "console: $LOG"
+    ui_stop
+    ui_info "Отчёт: $STAGE/latest.tar.gz\nHTTP: http://<installer-ip>:8081/latest.tar.gz"
+fi

@@ -1,0 +1,8 @@
+# USB
+## lsusb
+Bus 001 Device 002: ID 0627:0001 Adomax Technology Co., Ltd QEMU Tablet
+Bus 001 Device 001: ID 1d6b:0001 Linux Foundation 1.1 root hub
+
+## sysfs devices
+bus=1 dev=2 id=0627:0001 class=00 product=QEMU USB Tablet manufacturer=QEMU
+bus=1 dev=1 id=1d6b:0001 class=09 product=UHCI Host Controller manufacturer=Linux 6.1.0-53-amd64 uhci_hcd

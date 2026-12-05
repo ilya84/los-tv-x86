@@ -1,0 +1,2 @@
+# /proc/cmdline (sanitized)
+BOOT_IMAGE=/boot/vmlinuz-6.1.0-53-amd64 root=UUID=[redacted-uuid] ro quiet 
