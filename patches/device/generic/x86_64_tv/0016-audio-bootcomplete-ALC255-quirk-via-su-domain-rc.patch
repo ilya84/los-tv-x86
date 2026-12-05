@@ -1,0 +1,81 @@
+From 37c195f115932b9bc5e5ba58a223e4e69b094794 Mon Sep 17 00:00:00 2001
+From: ilya84 <kacnep.0000@gmail.com>
+Date: Sat, 5 Dec 2026 20:55:59 +1000
+Subject: [PATCH] audio: bootcomplete ALC255 quirk via su-domain rc
+
+---
+ device.mk             |  4 ++++
+ init.sh               | 14 --------------
+ los-tv-audio-quirk.rc |  2 ++
+ los-tv-audio-quirk.sh | 16 ++++++++++++++++
+ 4 files changed, 22 insertions(+), 14 deletions(-)
+ create mode 100644 los-tv-audio-quirk.rc
+ create mode 100644 los-tv-audio-quirk.sh
+
+diff --git a/device.mk b/device.mk
+index 5debcec..8b1aa82 100644
+--- a/device.mk
++++ b/device.mk
+@@ -431,3 +431,7 @@ PRODUCT_PROPERTY_OVERRIDES += ro.hw_timeout_multiplier=3
+ # Copied read-only to /system/etc/hwprofiles; init services apply allowlisted actions.
+ PRODUCT_COPY_FILES += \
+     $(call find-copy-subdir-files,*,device/generic/x86_64_tv/hwprofiles,system/etc/hwprofiles)
++
++PRODUCT_COPY_FILES += \
++    $(LOCAL_PATH)/los-tv-audio-quirk.sh:$(TARGET_COPY_OUT_SYSTEM)/bin/los-tv-audio-quirk.sh \
++    $(LOCAL_PATH)/los-tv-audio-quirk.rc:$(TARGET_COPY_OUT_SYSTEM)/etc/init/los-tv-audio-quirk.rc
+diff --git a/init.sh b/init.sh
+index 151c421..5376b95 100644
+--- a/init.sh
++++ b/init.sh
+@@ -318,20 +318,6 @@ function init_hal_audio_bootcomplete()
+ 		# 3. Store everything into /data/vendor/asound.state
+ 		alsa_ctl store
+ 	fi
+-
+-	# ALC255 (Acer E5-573G): the alc255-acer model leaves Master muted and
+-	# Auto-Mute enabled at boot; force the analog speaker path on.
+-	for c in $(grep '\[.*\]' /proc/asound/cards | awk '{print $1}'); do
+-		if [ -r "/proc/asound/card$c/codec#0" ] && \
+-		   grep -q 'ALC255' "/proc/asound/card$c/codec#0"; then
+-			alsa_amixer -c $c set Master on
+-			alsa_amixer -c $c set Master 100%
+-			alsa_amixer -c $c set Speaker on
+-			alsa_amixer -c $c set Speaker 100%
+-			alsa_amixer -c $c set Headphone on
+-			alsa_amixer -c $c set 'Auto-Mute Mode' Disabled
+-		fi
+-	done
+ }
+ 
+ function init_hal_bluetooth()
+diff --git a/los-tv-audio-quirk.rc b/los-tv-audio-quirk.rc
+new file mode 100644
+index 0000000..81b074a
+--- /dev/null
++++ b/los-tv-audio-quirk.rc
+@@ -0,0 +1,2 @@
++on property:sys.boot_completed=1
++    exec u:r:su:s0 -- /system/bin/sh /system/bin/los-tv-audio-quirk.sh
+diff --git a/los-tv-audio-quirk.sh b/los-tv-audio-quirk.sh
+new file mode 100644
+index 0000000..9523dab
+--- /dev/null
++++ b/los-tv-audio-quirk.sh
+@@ -0,0 +1,16 @@
++#!/system/bin/sh
++# Generic Realtek ALC255 speaker/mixer quirk.  Runs from a bootcomplete
++# init action in the su domain so it can access /dev/snd.
++cards=$(grep '\[.*\]' /proc/asound/cards | awk '{print $1}')
++for c in $cards; do
++    codec="/proc/asound/card$c/codec#0"
++    [ -r "$codec" ] || continue
++    grep -q 'ALC255' "$codec" || continue
++    alsa_amixer -c "$c" set Master on
++    alsa_amixer -c "$c" set Master 100%
++    alsa_amixer -c "$c" set Speaker on
++    alsa_amixer -c "$c" set Speaker 100%
++    alsa_amixer -c "$c" set Headphone on
++    alsa_amixer -c "$c" set 'Auto-Mute Mode' Disabled
++done
++exit 0
