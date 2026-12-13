@@ -1,8 +1,7 @@
 # LOS-TV x86 23.2 RC2 — 2026-12-02
 
-> Статус: **RC2 опубликована** (код/ISO); OTA собрана, но публикация
-> приостановлена: sideload на e3000n дал ошибку `/sideload/package.zip`,
-> JSON возвращён на `1794703929`.
+> Статус: **RC2 опубликована** (код/ISO/OTA); OTA `1796207640` проверена
+> установкой в `_b` на e3000n (Enforcing, `amd-radeon`, `/hw`).
 > Production `intel` не перепрошивался; `_a` на нём — старый fallback.
 
 ## Версия
@@ -15,7 +14,7 @@
 | Build date | 2026-12-02 |
 | Вариант | `userdebug`, release-keys, SELinux Enforcing |
 | Security patch | `2026-11-01` |
-| Installer | собственный live-rootfs (`installer/live-rootfs`), `install.sfs` md5 `dcccf0e0…` |
+| Installer | собственный live-rootfs (`installer/live-rootfs`), `install.sfs` md5 `2e57dc60…`, kernel-слот 64 МиБ |
 | Snapshot | `@los-23-tv-rc2` (283) |
 | Helper | tag `los-tv-x86-23.2-r2` |
 | Device tree | branch/tag `los-tv-x86-23.2-rc2` (`923810c`) |
@@ -24,21 +23,24 @@
 
 ## Артефакты
 
-- ISO: `lineage-23.2-20261202-UNOFFICIAL-x86_64_tv.iso`,
-  `2 620 305 408` Б, md5 `4771478aee312b54bd6015bdeea82cd1`, sha256 `cf5a8cfaaa9e5fc366c0cd34e76820a055e9a18acf09444c5d1cc6f2942da630`.
-  URL: <https://atv.kacnep.ru/iso/lineage-23.2-20261202-UNOFFICIAL-x86_64_tv.iso>.
+- ISO: `lineage-23.2-20261202-UNOFFICIAL-x86_64_tv-installer64.iso`,
+  `2 620 456 960` Б, md5 `a7e3af643b80f527e409e0c903f78a61`, sha256
+  `6b51ebc41f4e4f0a208c1e86358ac0a5d18ea8fd4d92c981f92b63a387cae902`.
+  URL: <https://atv.kacnep.ru/iso/lineage-23.2-20261202-UNOFFICIAL-x86_64_tv-installer64.iso>.
+  `install.sfs` md5 `2e57dc6071343911a5dc9487ece0f86e`; kernel-слоты
+  64 МиБ (source fix `c11e68a`).
 - `system.efs`: sha256 `352f6ee9d275e8b38027c2d90ce0d70a6e94f19b1f5a67dde0dc413caa2b8862`.
-- `install.sfs`: 581 836 800 Б, md5 `dcccf0e0a253bf56a6233fd8d23bb54b`.
+- `install.sfs`: 581 885 952 Б, md5 `2e57dc6071343911a5dc9487ece0f86e`.
 - OTA: `lineage_x86_64_tv-ota-full-1796207640.zip`, 1 527 380 697 Б,
-  sha256 `c9937a4fd9e03c0eebc8a89eeafe61fa5e8344a686662bbd4580bc0784d1c60d`
-  — **не публикуется**: sideload на e3000n завершился ошибкой
-  `/sideload/package.zip`; JSON Updater оставлен на `1794703929`.
+  sha256 `c9937a4fd9e03c0eebc8a89eeafe61fa5e8344a686662bbd4580bc0784d1c60d`;
+  <https://atv.kacnep.ru/ota/lineage_x86_64_tv-ota-full-1796207640.zip>;
+  JSON Updater обновлён.
 
 ## Железо (проверено)
 
 | Стенд | Железо | Статус |
 |---|---|---|
-| `e3000n` | Gigabyte E3000N, AMD Kabini | own-installer `1796114381` clean install PASS; RC2 `1796190350` — установка pending |
+| `e3000n` | Gigabyte E3000N, AMD Kabini | `installer64` `1796190350` clean install PASS; OTA `1796207640` в `_b` PASS |
 | `intel` | ASRock H81M-E, Haswell | `_b` `1796023769`, `intel-generic`, security `2026-11-01`, YV12 |
 | `S1156` | ECS H55H-M, i3-540 Ironlake | Enforcing, `intel-ironlake` auto PASS; видео Cobalt чёрное (EGL) |
 | `1155` | Gigabyte H61M-DS2H, NVIDIA nouveau | H.264/VP9/AV1 PASS после YV12; GT9500/GT9600/GT730 |
@@ -62,3 +64,5 @@
 - X751MJ/1155/S1156 — не постоянные стенды, включаются по окну.
 - WMS↔InputDispatcher после OTA: workaround `wm size ±1`; первый boot после OTA проверять.
 - Delta OTA для add-on не поддерживается — только full.
+- На старых установках, сделанных ISO с 20-МиБ kernel-слотом, OTA
+  может упасть `ENOSPC`; новый `installer64` создаёт 64-МиБ слоты.
