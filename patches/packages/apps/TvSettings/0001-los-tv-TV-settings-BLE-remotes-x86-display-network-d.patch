@@ -1,0 +1,1158 @@
+From 1c8edb5700316db7a2db6e2fae75c267b4da796b Mon Sep 17 00:00:00 2001
+From: ilya84 <kacnep.0000@gmail.com>
+Date: Tue, 10 Nov 2026 22:28:57 +1000
+Subject: [PATCH] los-tv: TV settings: BLE remotes, x86 display/network
+ defaults, RTP sender
+
+Squashed publication branch. Includes the BLE remote pairing support,
+x86 display/resolution/network defaults and the native RTP sender screen
+(switch, status, bitrate, editable host/port).
+---
+ Settings/res/values/strings_audio_rtp.xml     |  30 +++
+ Settings/res/xml/audio_rtp_sender.xml         |  56 ++++
+ Settings/res/xml/device.xml                   |   6 +
+ .../res/xml/device_info_settings_vendor.xml   |  11 +
+ Settings/res/xml/device_info_settings_x.xml   |  11 +
+ Settings/res/xml/device_two_panel.xml         |   6 +
+ .../accessories/AccessoriesFragment.java      |  17 +-
+ .../accessories/BluetoothDevicePairer.java    |   9 +-
+ .../accessories/InputDeviceCriteria.java      |   7 +-
+ .../connectivity/EditIpSettingsActivity.java  |   8 +
+ .../EditProxySettingsActivity.java            |   6 +
+ .../settings/connectivity/EthernetConfig.java |   4 +-
+ .../connectivity/NetworkDefaults.java         | 136 ++++++++++
+ .../setup/AdvancedOptionsFlowInfo.java        |  53 ++++
+ .../connectivity/setup/Dns1State.java         |   4 +-
+ .../connectivity/setup/Dns2State.java         |   4 +-
+ .../connectivity/setup/GatewayState.java      |   4 +-
+ .../connectivity/setup/IpAddressState.java    |   4 +-
+ .../setup/NetworkPrefixLengthState.java       |   4 +-
+ .../connectivity/setup/ProxyBypassState.java  |   4 +-
+ .../setup/ProxyHostNameState.java             |   4 +-
+ .../connectivity/setup/ProxyPortState.java    |   4 +-
+ .../device/audio/AudioRtpSenderFragment.java  | 239 ++++++++++++++++++
+ .../display/daydream/DaydreamFragment.java    |  16 ++
+ .../displaysound/DisplaySoundFragment.kt      |   6 +-
+ .../ResolutionSelectionFragment.java          |  13 +
+ .../settings/deviceadmin/DeviceAdminAdd.java  |  15 +-
+ .../deviceadmin/DeviceAdminListItem.java      |   2 +-
+ 28 files changed, 647 insertions(+), 36 deletions(-)
+ create mode 100644 Settings/res/values/strings_audio_rtp.xml
+ create mode 100644 Settings/res/xml/audio_rtp_sender.xml
+ create mode 100644 Settings/src/com/android/tv/settings/connectivity/NetworkDefaults.java
+ create mode 100644 Settings/src/com/android/tv/settings/device/audio/AudioRtpSenderFragment.java
+
+diff --git a/Settings/res/values/strings_audio_rtp.xml b/Settings/res/values/strings_audio_rtp.xml
+new file mode 100644
+index 000000000..8789e93ad
+--- /dev/null
++++ b/Settings/res/values/strings_audio_rtp.xml
+@@ -0,0 +1,30 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++    Copyright (C) 2026 The LineageOS Project
++
++    Licensed under the Apache License, Version 2.0 (the "License");
++    you may not use this file except in compliance with the License.
++    You may obtain a copy of the License at
++
++         http://www.apache.org/licenses/LICENSE-2.0
++
++    Unless required by applicable law or agreed to in writing, software
++    distributed under the License is distributed on an "AS IS" BASIS,
++    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++    See the License for the specific language governing permissions and
++    limitations under the License.
++-->
++<resources>
++    <string name="audio_rtp_sender_title">Звук по RTP</string>
++    <string name="audio_rtp_sender_summary">Отправка звука телевизора по сети протоколу RTP</string>
++    <string name="audio_rtp_sender_enable_title">Отправлять звук по сети</string>
++    <string name="audio_rtp_sender_enable_summary">Включить передачу звука по RTP</string>
++    <string name="audio_rtp_sender_status_title">Состояние</string>
++    <string name="audio_rtp_sender_target_title">Приёмник</string>
++    <string name="audio_rtp_sender_host_title">Адрес</string>
++    <string name="audio_rtp_sender_port_title">Порт</string>
++    <string name="audio_rtp_sender_invalid_host">Неверный IPv4-адрес</string>
++    <string name="audio_rtp_sender_invalid_port">Порт должен быть от 1 до 65535</string>
++    <string name="audio_rtp_sender_note_title">Примечание</string>
++    <string name="audio_rtp_sender_note_summary">Скорость показана как RTP/UDP/IP без Ethernet. Отключение освобождает захват звука; резервный путь scrcpy на audiohub управляется отдельно.</string>
++</resources>
+diff --git a/Settings/res/xml/audio_rtp_sender.xml b/Settings/res/xml/audio_rtp_sender.xml
+new file mode 100644
+index 000000000..da5f58f87
+--- /dev/null
++++ b/Settings/res/xml/audio_rtp_sender.xml
+@@ -0,0 +1,56 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++    Copyright (C) 2026 The LineageOS Project
++
++    Licensed under the Apache License, Version 2.0 (the "License");
++    you may not use this file except in compliance with the License.
++    You may obtain a copy of the License at
++
++         http://www.apache.org/licenses/LICENSE-2.0
++
++    Unless required by applicable law or agreed to in writing, software
++    distributed under the License is distributed on an "AS IS" BASIS,
++    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++    See the License for the specific language governing permissions and
++    limitations under the License.
++-->
++<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
++    android:title="@string/audio_rtp_sender_title">
++
++    <SwitchPreference
++        android:key="audio_rtp_enabled"
++        android:title="@string/audio_rtp_sender_enable_title"
++        android:summary="@string/audio_rtp_sender_enable_summary"
++        android:persistent="false"/>
++
++    <Preference
++        android:key="audio_rtp_status"
++        android:title="@string/audio_rtp_sender_status_title"
++        android:selectable="false"/>
++
++    <PreferenceCategory
++        android:title="@string/audio_rtp_sender_target_title">
++
++        <EditTextPreference
++            android:key="audio_rtp_host"
++            android:title="@string/audio_rtp_sender_host_title"
++            android:dialogTitle="@string/audio_rtp_sender_host_title"
++            android:persistent="false"
++            android:inputType="textUri"/>
++
++        <EditTextPreference
++            android:key="audio_rtp_port"
++            android:title="@string/audio_rtp_sender_port_title"
++            android:dialogTitle="@string/audio_rtp_sender_port_title"
++            android:persistent="false"
++            android:inputType="number"/>
++
++    </PreferenceCategory>
++
++    <Preference
++        android:key="audio_rtp_note"
++        android:title="@string/audio_rtp_sender_note_title"
++        android:summary="@string/audio_rtp_sender_note_summary"
++        android:selectable="false"/>
++
++</PreferenceScreen>
+diff --git a/Settings/res/xml/device.xml b/Settings/res/xml/device.xml
+index 2dda5927f..6ef9d50f0 100644
+--- a/Settings/res/xml/device.xml
++++ b/Settings/res/xml/device.xml
+@@ -59,6 +59,12 @@
+         android:icon="@drawable/ic_display_sound"
+         android:key="sound_effects"
+         android:title="@string/device_display_sound"/>
++    <Preference
++        android:fragment="com.android.tv.settings.device.audio.AudioRtpSenderFragment"
++        android:icon="@drawable/ic_volume_up"
++        android:key="audio_rtp_sender"
++        android:title="@string/audio_rtp_sender_title"
++        android:summary="@string/audio_rtp_sender_summary"/>
+     <Preference
+         android:fragment="com.android.tv.settings.device.StorageSummaryFragment"
+         android:icon="@drawable/ic_storage"
+diff --git a/Settings/res/xml/device_info_settings_vendor.xml b/Settings/res/xml/device_info_settings_vendor.xml
+index 09c614367..8e5ba1545 100644
+--- a/Settings/res/xml/device_info_settings_vendor.xml
++++ b/Settings/res/xml/device_info_settings_vendor.xml
+@@ -107,6 +107,11 @@
+         android:title="@string/fcc_equipment_id"
+         android:summary="@string/device_info_default"/>
+ 
++    <!-- LineageOS version -->
++    <Preference android:key="lineage_version"
++        android:title="@*lineageos.platform:string/lineage_version"
++        android:summary="@string/device_info_default"/>
++
+     <!-- Device Baseband version -->
+     <Preference android:key="baseband_version"
+         android:title="@string/baseband_version"
+@@ -117,6 +122,11 @@
+         android:title="@string/kernel_version"
+         android:summary="@string/device_info_default"/>
+ 
++    <!-- Device Build date -->
++    <Preference android:key="build_date"
++        android:title="@*lineageos.platform:string/build_date"
++        android:summary="@string/device_info_default"/>
++
+     <!-- Device OpenGL driver -->
+     <Preference android:key="opengl_version"
+         android:title="@string/opengl_version"
+@@ -126,6 +136,7 @@
+     <Preference android:key="vulkan_version"
+         android:title="@string/vulkan_version"
+         android:summary="@string/device_info_default"/>
++        android:summary="@string/device_info_default"/>
+ 
+     <!-- Detailed build version -->
+     <Preference android:key="build_number"
+diff --git a/Settings/res/xml/device_info_settings_x.xml b/Settings/res/xml/device_info_settings_x.xml
+index 93cf2d7b2..4af9ea190 100644
+--- a/Settings/res/xml/device_info_settings_x.xml
++++ b/Settings/res/xml/device_info_settings_x.xml
+@@ -109,6 +109,11 @@
+         android:title="@string/fcc_equipment_id"
+         android:summary="@string/device_info_default"/>
+ 
++    <!-- LineageOS version -->
++    <Preference android:key="lineage_version"
++        android:title="@*lineageos.platform:string/lineage_version"
++        android:summary="@string/device_info_default"/>
++
+     <!-- Device Baseband version -->
+     <Preference android:key="baseband_version"
+         android:title="@string/baseband_version"
+@@ -119,6 +124,11 @@
+         android:title="@string/kernel_version"
+         android:summary="@string/device_info_default"/>
+ 
++    <!-- Device Build date -->
++    <Preference android:key="build_date"
++        android:title="@*lineageos.platform:string/build_date"
++        android:summary="@string/device_info_default"/>
++
+     <!-- Device OpenGL driver -->
+     <Preference android:key="opengl_version"
+         android:title="@string/opengl_version"
+@@ -128,6 +138,7 @@
+     <Preference android:key="vulkan_version"
+         android:title="@string/vulkan_version"
+         android:summary="@string/device_info_default"/>
++        android:summary="@string/device_info_default"/>
+ 
+     <!-- Detailed build version -->
+     <Preference android:key="build_number"
+diff --git a/Settings/res/xml/device_two_panel.xml b/Settings/res/xml/device_two_panel.xml
+index fe7351b98..b7475b4a7 100644
+--- a/Settings/res/xml/device_two_panel.xml
++++ b/Settings/res/xml/device_two_panel.xml
+@@ -91,6 +91,12 @@
+         android:icon="@drawable/ic_input"
+         android:key="inputs"
+         android:title="@string/system_inputs" />
++    <Preference
++        android:fragment="com.android.tv.settings.device.audio.AudioRtpSenderFragment"
++        android:icon="@drawable/ic_volume_up"
++        android:key="audio_rtp_sender"
++        android:title="@string/audio_rtp_sender_title"
++        android:summary="@string/audio_rtp_sender_summary"/>
+     <com.android.tv.twopanelsettings.slices.SlicePreference
+         android:icon="@drawable/ic_internal_settings"
+         android:key="overlay_internal"
+diff --git a/Settings/src/com/android/tv/settings/accessories/AccessoriesFragment.java b/Settings/src/com/android/tv/settings/accessories/AccessoriesFragment.java
+index 0c0be9573..b36bbd0f7 100644
+--- a/Settings/src/com/android/tv/settings/accessories/AccessoriesFragment.java
++++ b/Settings/src/com/android/tv/settings/accessories/AccessoriesFragment.java
+@@ -76,13 +76,13 @@ public class AccessoriesFragment extends SettingsPreferenceFragment {
+ 
+         LocalBluetoothAdapter btAdapter = mLocalBtManager.getBluetoothAdapter();
+         if (btAdapter == null) {
+-            preferenceScreen.removeAll();
++            keepAddAccessory(preferenceScreen);
+             return;
+         }
+ 
+         final Set<BluetoothDevice> bondedDevices = btAdapter.getBondedDevices();
+         if (bondedDevices == null) {
+-            preferenceScreen.removeAll();
++            keepAddAccessory(preferenceScreen);
+             return;
+         }
+ 
+@@ -142,6 +142,19 @@ public class AccessoriesFragment extends SettingsPreferenceFragment {
+         }
+     }
+ 
++    /**
++     * Keep the "Add accessory" entry visible while Bluetooth is off or the adapter is
++     * unavailable, so the user can open the pairing screen and let it turn Bluetooth on.
++     */
++    private void keepAddAccessory(PreferenceScreen preferenceScreen) {
++        for (int i = preferenceScreen.getPreferenceCount() - 1; i >= 0; i--) {
++            final Preference preference = preferenceScreen.getPreference(i);
++            if (!KEY_ADD_ACCESSORY.equals(preference.getKey())) {
++                preferenceScreen.removePreference(preference);
++            }
++        }
++    }
++
+     @Override
+     public void onStart() {
+         super.onStart();
+diff --git a/Settings/src/com/android/tv/settings/accessories/BluetoothDevicePairer.java b/Settings/src/com/android/tv/settings/accessories/BluetoothDevicePairer.java
+index 665806f43..e41e265a4 100644
+--- a/Settings/src/com/android/tv/settings/accessories/BluetoothDevicePairer.java
++++ b/Settings/src/com/android/tv/settings/accessories/BluetoothDevicePairer.java
+@@ -618,7 +618,11 @@ public class BluetoothDevicePairer {
+         setStatus(STATUS_PAIRING);
+         if (mTarget.getBondState() != BluetoothDevice.BOND_BONDED) {
+             registerLinkStatusReceiver();
+-
++            // manual trusting for Mi TV remotes
++            if (!mAutoMode && mTarget.getBluetoothClass().getMajorDeviceClass() == 0x001f00) {
++                Log.d(TAG, "Target is a custom TV remote (0x001f00), applying pairing confirmation shield.");
++                mTarget.setPairingConfirmation(true);
++            }
+             // create bond (pair) to the device
+             mTarget.createBond();
+         } else {
+@@ -721,6 +725,9 @@ public class BluetoothDevicePairer {
+                     return new BluetoothA2dpConnector(
+                       mContext, mTarget, mOpenConnectionCallback);
+                 }
++            case 0x001f00: // Mi TV remote returns class 0x001f00
++                    return new BluetoothInputDeviceConnector(
++                      mContext, mTarget, mHandler, mOpenConnectionCallback);
+             default:
+                 Log.d(TAG, "Unhandle device class: " + majorDeviceClass);
+                 break;
+diff --git a/Settings/src/com/android/tv/settings/accessories/InputDeviceCriteria.java b/Settings/src/com/android/tv/settings/accessories/InputDeviceCriteria.java
+index 04b8e21a9..8104ffaaa 100644
+--- a/Settings/src/com/android/tv/settings/accessories/InputDeviceCriteria.java
++++ b/Settings/src/com/android/tv/settings/accessories/InputDeviceCriteria.java
+@@ -35,11 +35,16 @@ public class InputDeviceCriteria extends BluetoothDeviceCriteria {
+ 
+     @Override
+     public boolean isMatchingMajorDeviceClass(int majorDeviceClass) {
+-        return majorDeviceClass == BluetoothClass.Device.Major.PERIPHERAL;
++        //return majorDeviceClass == BluetoothClass.Device.Major.PERIPHERAL;
++        return majorDeviceClass == BluetoothClass.Device.Major.PERIPHERAL ||
++               majorDeviceClass == BluetoothClass.Device.Major.UNCATEGORIZED;
+     }
+ 
+     @Override
+     public boolean isMatchingDeviceClass(int majorMinorClass) {
++        if (majorMinorClass == 0x1f00) {
++            return true;
++        }
+         int acceptableDevicesMask = MINOR_DEVICE_CLASS_POINTING | MINOR_DEVICE_CLASS_JOYSTICK |
+                 MINOR_DEVICE_CLASS_GAMEPAD | MINOR_DEVICE_CLASS_KEYBOARD |
+                 MINOR_DEVICE_CLASS_REMOTE;
+diff --git a/Settings/src/com/android/tv/settings/connectivity/EditIpSettingsActivity.java b/Settings/src/com/android/tv/settings/connectivity/EditIpSettingsActivity.java
+index 5814c6b1f..7e3df98c4 100644
+--- a/Settings/src/com/android/tv/settings/connectivity/EditIpSettingsActivity.java
++++ b/Settings/src/com/android/tv/settings/connectivity/EditIpSettingsActivity.java
+@@ -32,6 +32,7 @@ import com.android.settingslib.RestrictedLockUtils;
+ import com.android.settingslib.RestrictedLockUtils.EnforcedAdmin;
+ import com.android.settingslib.RestrictedLockUtilsInternal;
+ import com.android.tv.settings.R;
++import com.android.tv.settings.connectivity.setup.AdvancedOptionsFlowInfo;
+ import com.android.tv.settings.connectivity.setup.AdvancedWifiOptionsFlow;
+ import com.android.tv.settings.connectivity.util.State;
+ import com.android.tv.settings.connectivity.util.StateMachine;
+@@ -121,6 +122,12 @@ public class EditIpSettingsActivity extends InstrumentedActivity implements
+         AdvancedWifiOptionsFlow.createFlow(this, false, true, netConfig,
+                 null, mSaveState, AdvancedWifiOptionsFlow.START_IP_SETTINGS_PAGE);
+ 
++        // DHCP configurations carry no static values; use the live lease as the
++        // default text of the address/prefix/gateway/DNS screens.
++        final AdvancedOptionsFlowInfo flowInfo =
++                ViewModelProviders.of(this).get(AdvancedOptionsFlowInfo.class);
++        NetworkDefaults.apply(this, flowInfo, netConfig, networkId);
++
+         /* Save */
+         mStateMachine.addState(
+                 mSaveState,
+@@ -138,6 +145,7 @@ public class EditIpSettingsActivity extends InstrumentedActivity implements
+ 
+ 
+ 
++
+     @Override
+     public void onBackPressed() {
+         mStateMachine.back();
+diff --git a/Settings/src/com/android/tv/settings/connectivity/EditProxySettingsActivity.java b/Settings/src/com/android/tv/settings/connectivity/EditProxySettingsActivity.java
+index 34adc5c47..d58d5df58 100644
+--- a/Settings/src/com/android/tv/settings/connectivity/EditProxySettingsActivity.java
++++ b/Settings/src/com/android/tv/settings/connectivity/EditProxySettingsActivity.java
+@@ -32,6 +32,7 @@ import com.android.settingslib.RestrictedLockUtils;
+ import com.android.settingslib.RestrictedLockUtils.EnforcedAdmin;
+ import com.android.settingslib.RestrictedLockUtilsInternal;
+ import com.android.tv.settings.R;
++import com.android.tv.settings.connectivity.setup.AdvancedOptionsFlowInfo;
+ import com.android.tv.settings.connectivity.setup.AdvancedWifiOptionsFlow;
+ import com.android.tv.settings.connectivity.util.State;
+ import com.android.tv.settings.connectivity.util.StateMachine;
+@@ -120,6 +121,10 @@ public class EditProxySettingsActivity extends InstrumentedActivity implements
+         editSettingsInfo.setNetworkConfiguration(netConfig);
+         AdvancedWifiOptionsFlow.createFlow(this, false, true, netConfig,
+                 null, mSaveState, AdvancedWifiOptionsFlow.START_PROXY_SETTINGS_PAGE);
++        // Prefill the proxy fields with the proxy that is currently in use (if any).
++        final AdvancedOptionsFlowInfo flowInfo =
++                ViewModelProviders.of(this).get(AdvancedOptionsFlowInfo.class);
++        NetworkDefaults.apply(this, flowInfo, netConfig, networkId);
+ 
+         /* Save */
+         mStateMachine.addState(
+@@ -135,6 +140,7 @@ public class EditProxySettingsActivity extends InstrumentedActivity implements
+         mStateMachine.start(true);
+     }
+ 
++
+     @Override
+     public void onBackPressed() {
+         mStateMachine.back();
+diff --git a/Settings/src/com/android/tv/settings/connectivity/EthernetConfig.java b/Settings/src/com/android/tv/settings/connectivity/EthernetConfig.java
+index a6b3d0f78..9a1c528a1 100644
+--- a/Settings/src/com/android/tv/settings/connectivity/EthernetConfig.java
++++ b/Settings/src/com/android/tv/settings/connectivity/EthernetConfig.java
+@@ -35,7 +35,9 @@ class EthernetConfig implements NetworkConfiguration {
+ 
+     EthernetConfig(Context context, String iface, IpConfiguration initialConfig) {
+         mEthernetManager = (EthernetManager) context.getSystemService(Context.ETHERNET_SERVICE);
+-        mIpConfiguration = initialConfig;
++        // An empty configuration is not the same as no configuration: the advanced
++        // screens dereference it, and a null here used to crash the IP settings page.
++        mIpConfiguration = initialConfig != null ? initialConfig : new IpConfiguration();
+         mInterfaceName = iface;
+         mName = context.getResources().getString(R.string.connectivity_ethernet);
+     }
+diff --git a/Settings/src/com/android/tv/settings/connectivity/NetworkDefaults.java b/Settings/src/com/android/tv/settings/connectivity/NetworkDefaults.java
+new file mode 100644
+index 000000000..cc402ef5f
+--- /dev/null
++++ b/Settings/src/com/android/tv/settings/connectivity/NetworkDefaults.java
+@@ -0,0 +1,136 @@
++/*
++ * Copyright (C) 2026 The LineageOS Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package com.android.tv.settings.connectivity;
++
++import android.content.Context;
++import android.net.ConnectivityManager;
++import android.net.LinkAddress;
++import android.net.LinkProperties;
++import android.net.Network;
++import android.net.NetworkCapabilities;
++import android.net.ProxyInfo;
++import android.net.RouteInfo;
++import android.net.wifi.WifiInfo;
++import android.net.wifi.WifiManager;
++
++import com.android.tv.settings.connectivity.setup.AdvancedOptionsFlowInfo;
++
++import java.net.Inet4Address;
++import java.net.InetAddress;
++
++/**
++ * Fills the "default" values of the advanced IP settings screens with the values the network
++ * is actually using right now.
++ *
++ * <p>When a network runs on DHCP its {@link android.net.IpConfiguration} carries no
++ * {@link android.net.StaticIpConfiguration}, so the IP/prefix/gateway/DNS screens used to fall
++ * back to the example addresses hardcoded in the resources. Mobile settings instead show the
++ * current lease, and this class brings the same behaviour to TV settings.</p>
++ */
++final class NetworkDefaults {
++    private NetworkDefaults() {
++    }
++
++    /**
++     * Stores the live address/gateway/DNS of the network being edited in the flow, so the
++     * screens can use them when the saved configuration has no static values.
++     */
++    static void apply(Context context, AdvancedOptionsFlowInfo info, NetworkConfiguration config,
++            int networkId) {
++        final boolean ethernet = config instanceof EthernetConfig;
++        if (!ethernet) {
++            // Only use the live values when we are editing the network we are connected to;
++            // otherwise they would belong to a different network.
++            final WifiManager wifiManager = context.getSystemService(WifiManager.class);
++            final WifiInfo wifiInfo = wifiManager == null ? null : wifiManager.getConnectionInfo();
++            if (wifiInfo == null || wifiInfo.getNetworkId() != networkId) {
++                return;
++            }
++        }
++
++        final ConnectivityManager connectivityManager =
++                context.getSystemService(ConnectivityManager.class);
++        if (connectivityManager == null) {
++            return;
++        }
++
++        LinkProperties best = null;
++        for (Network network : connectivityManager.getAllNetworks()) {
++            final NetworkCapabilities capabilities =
++                    connectivityManager.getNetworkCapabilities(network);
++            if (capabilities == null
++                    || !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) {
++                continue;
++            }
++            final boolean matches = ethernet
++                    ? capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
++                    : capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
++            if (!matches) {
++                continue;
++            }
++            final LinkProperties linkProperties =
++                    connectivityManager.getLinkProperties(network);
++            if (linkProperties == null) {
++                continue;
++            }
++            // Prefer a network that is fully configured with an IPv4 address.
++            if (best == null || (hasIpv4Address(linkProperties) && !hasIpv4Address(best))) {
++                best = linkProperties;
++            }
++        }
++        if (best == null) {
++            return;
++        }
++
++        LinkAddress address = null;
++        for (LinkAddress linkAddress : best.getLinkAddresses()) {
++            if (linkAddress.getAddress() instanceof Inet4Address) {
++                address = linkAddress;
++                break;
++            }
++        }
++
++        InetAddress gateway = null;
++        for (RouteInfo route : best.getRoutes()) {
++            if (route.isDefaultRoute() && route.getGateway() instanceof Inet4Address) {
++                gateway = route.getGateway();
++                break;
++            }
++        }
++
++        info.setFallbackNetworkInfo(address, gateway, best.getDnsServers(),
++                hostBasedProxy(best.getHttpProxy()));
++    }
++
++    /** The proxy screens can only edit a host/port proxy, not a PAC script. */
++    private static ProxyInfo hostBasedProxy(ProxyInfo proxyInfo) {
++        if (proxyInfo == null || proxyInfo.getPacFileUrl() != null
++                || proxyInfo.getHost() == null) {
++            return null;
++        }
++        return proxyInfo;
++    }
++
++    private static boolean hasIpv4Address(LinkProperties linkProperties) {
++        for (LinkAddress linkAddress : linkProperties.getLinkAddresses()) {
++            if (linkAddress.getAddress() instanceof Inet4Address) {
++                return true;
++            }
++        }
++        return false;
++    }
++}
+diff --git a/Settings/src/com/android/tv/settings/connectivity/setup/AdvancedOptionsFlowInfo.java b/Settings/src/com/android/tv/settings/connectivity/setup/AdvancedOptionsFlowInfo.java
+index 9d01c58ba..dbb7ccc13 100644
+--- a/Settings/src/com/android/tv/settings/connectivity/setup/AdvancedOptionsFlowInfo.java
++++ b/Settings/src/com/android/tv/settings/connectivity/setup/AdvancedOptionsFlowInfo.java
+@@ -199,6 +199,59 @@ public class AdvancedOptionsFlowInfo extends ViewModel {
+         }
+     }
+ 
++    private LinkAddress mFallbackLinkAddress;
++    private ProxyInfo mFallbackProxyInfo;
++    private InetAddress mFallbackGateway;
++    private java.util.List<InetAddress> mFallbackDns = java.util.Collections.emptyList();
++
++    /**
++     * Store the values the network is currently using (for example the active DHCP lease).
++     * They are only used when the saved configuration has no static values of its own.
++     */
++    public void setFallbackNetworkInfo(LinkAddress linkAddress, InetAddress gateway,
++            java.util.List<InetAddress> dnsServers, ProxyInfo proxyInfo) {
++        mFallbackLinkAddress = linkAddress;
++        mFallbackGateway = gateway;
++        mFallbackDns = dnsServers == null
++                ? java.util.Collections.emptyList() : dnsServers;
++        mFallbackProxyInfo = proxyInfo;
++    }
++
++    /**
++     * Address to prefill: the configured static one, otherwise the live address.
++     */
++    public LinkAddress getDefaultLinkAddress() {
++        final LinkAddress linkAddress = getInitialLinkAddress();
++        return linkAddress != null ? linkAddress : mFallbackLinkAddress;
++    }
++
++    /**
++     * Gateway to prefill: the configured static one, otherwise the live gateway.
++     */
++    public InetAddress getDefaultGateway() {
++        final InetAddress gateway = getInitialGateway();
++        return gateway != null ? gateway : mFallbackGateway;
++    }
++
++    /**
++     * DNS server to prefill: the configured static one, otherwise the live one.
++     */
++    public InetAddress getDefaultDns(int index) {
++        final InetAddress dns = getInitialDns(index);
++        if (dns != null) {
++            return dns;
++        }
++        return index < mFallbackDns.size() ? mFallbackDns.get(index) : null;
++    }
++
++    /**
++     * Proxy to prefill: the configured one, otherwise the proxy currently in use.
++     */
++    public ProxyInfo getDefaultProxyInfo() {
++        final ProxyInfo proxyInfo = getInitialProxyInfo();
++        return proxyInfo != null ? proxyInfo : mFallbackProxyInfo;
++    }
++
+     /**
+      * Get the initial proxy info.
+      */
+diff --git a/Settings/src/com/android/tv/settings/connectivity/setup/Dns1State.java b/Settings/src/com/android/tv/settings/connectivity/setup/Dns1State.java
+index be716f355..50b7d5f65 100644
+--- a/Settings/src/com/android/tv/settings/connectivity/setup/Dns1State.java
++++ b/Settings/src/com/android/tv/settings/connectivity/setup/Dns1State.java
+@@ -112,8 +112,8 @@ public class Dns1State implements State {
+             String title = getString(R.string.wifi_dns1_hint);
+             if (mAdvancedOptionsFlowInfo.containsPage(AdvancedOptionsFlowInfo.DNS1)) {
+                 title = mAdvancedOptionsFlowInfo.get(AdvancedOptionsFlowInfo.DNS1);
+-            } else if (mAdvancedOptionsFlowInfo.getInitialDns(0) != null) {
+-                title = mAdvancedOptionsFlowInfo.getInitialDns(0).getHostAddress();
++            } else if (mAdvancedOptionsFlowInfo.getDefaultDns(0) != null) {
++                title = mAdvancedOptionsFlowInfo.getDefaultDns(0).getHostAddress();
+             }
+ 
+             Context context = getActivity();
+diff --git a/Settings/src/com/android/tv/settings/connectivity/setup/Dns2State.java b/Settings/src/com/android/tv/settings/connectivity/setup/Dns2State.java
+index 614f61341..40b6977c1 100644
+--- a/Settings/src/com/android/tv/settings/connectivity/setup/Dns2State.java
++++ b/Settings/src/com/android/tv/settings/connectivity/setup/Dns2State.java
+@@ -111,8 +111,8 @@ public class Dns2State implements State {
+             String title = getString(R.string.wifi_dns2_hint);
+             if (mAdvancedOptionsFlowInfo.containsPage(AdvancedOptionsFlowInfo.DNS2)) {
+                 title = mAdvancedOptionsFlowInfo.get(AdvancedOptionsFlowInfo.DNS2);
+-            } else if (mAdvancedOptionsFlowInfo.getInitialDns(1) != null) {
+-                title = mAdvancedOptionsFlowInfo.getInitialDns(1).getHostAddress();
++            } else if (mAdvancedOptionsFlowInfo.getDefaultDns(1) != null) {
++                title = mAdvancedOptionsFlowInfo.getDefaultDns(1).getHostAddress();
+             }
+ 
+             Context context = getActivity();
+diff --git a/Settings/src/com/android/tv/settings/connectivity/setup/GatewayState.java b/Settings/src/com/android/tv/settings/connectivity/setup/GatewayState.java
+index 4c4c10347..2a1084b8d 100644
+--- a/Settings/src/com/android/tv/settings/connectivity/setup/GatewayState.java
++++ b/Settings/src/com/android/tv/settings/connectivity/setup/GatewayState.java
+@@ -113,8 +113,8 @@ public class GatewayState implements State {
+             String title = getString(R.string.wifi_gateway_hint);
+             if (mAdvancedOptionsFlowInfo.containsPage(AdvancedOptionsFlowInfo.GATEWAY)) {
+                 title = mAdvancedOptionsFlowInfo.get(AdvancedOptionsFlowInfo.GATEWAY);
+-            } else if (mAdvancedOptionsFlowInfo.getInitialGateway() != null) {
+-                title = mAdvancedOptionsFlowInfo.getInitialGateway().getHostAddress();
++            } else if (mAdvancedOptionsFlowInfo.getDefaultGateway() != null) {
++                title = mAdvancedOptionsFlowInfo.getDefaultGateway().getHostAddress();
+             }
+ 
+             Context context = getActivity();
+diff --git a/Settings/src/com/android/tv/settings/connectivity/setup/IpAddressState.java b/Settings/src/com/android/tv/settings/connectivity/setup/IpAddressState.java
+index e8e0173d7..6f859b6bd 100644
+--- a/Settings/src/com/android/tv/settings/connectivity/setup/IpAddressState.java
++++ b/Settings/src/com/android/tv/settings/connectivity/setup/IpAddressState.java
+@@ -111,8 +111,8 @@ public class IpAddressState implements State {
+             String title = getString(R.string.wifi_ip_address_hint);
+             if (mAdvancedOptionsFlowInfo.containsPage(AdvancedOptionsFlowInfo.IP_ADDRESS)) {
+                 title = mAdvancedOptionsFlowInfo.get(AdvancedOptionsFlowInfo.IP_ADDRESS);
+-            } else if (mAdvancedOptionsFlowInfo.getInitialLinkAddress() != null) {
+-                title = mAdvancedOptionsFlowInfo.getInitialLinkAddress()
++            } else if (mAdvancedOptionsFlowInfo.getDefaultLinkAddress() != null) {
++                title = mAdvancedOptionsFlowInfo.getDefaultLinkAddress()
+                             .getAddress().getHostAddress();
+             }
+ 
+diff --git a/Settings/src/com/android/tv/settings/connectivity/setup/NetworkPrefixLengthState.java b/Settings/src/com/android/tv/settings/connectivity/setup/NetworkPrefixLengthState.java
+index 6377812fa..f8b1abe46 100644
+--- a/Settings/src/com/android/tv/settings/connectivity/setup/NetworkPrefixLengthState.java
++++ b/Settings/src/com/android/tv/settings/connectivity/setup/NetworkPrefixLengthState.java
+@@ -110,9 +110,9 @@ public class NetworkPrefixLengthState implements State {
+             if (mAdvancedOptionsFlowInfo
+                         .containsPage(AdvancedOptionsFlowInfo.NETWORK_PREFIX_LENGTH)) {
+                 title = mAdvancedOptionsFlowInfo.get(AdvancedOptionsFlowInfo.NETWORK_PREFIX_LENGTH);
+-            } else if (mAdvancedOptionsFlowInfo.getInitialLinkAddress() != null) {
++            } else if (mAdvancedOptionsFlowInfo.getDefaultLinkAddress() != null) {
+                 title =  Integer.toString(
+-                        mAdvancedOptionsFlowInfo.getInitialLinkAddress().getPrefixLength());
++                        mAdvancedOptionsFlowInfo.getDefaultLinkAddress().getPrefixLength());
+             }
+ 
+             Context context = getActivity();
+diff --git a/Settings/src/com/android/tv/settings/connectivity/setup/ProxyBypassState.java b/Settings/src/com/android/tv/settings/connectivity/setup/ProxyBypassState.java
+index cc53c1248..f9b09789c 100644
+--- a/Settings/src/com/android/tv/settings/connectivity/setup/ProxyBypassState.java
++++ b/Settings/src/com/android/tv/settings/connectivity/setup/ProxyBypassState.java
+@@ -111,9 +111,9 @@ public class ProxyBypassState implements State {
+             String title = getString(R.string.proxy_exclusionlist_hint);
+             if (mAdvancedOptionsFlowInfo.containsPage(AdvancedOptionsFlowInfo.PROXY_BYPASS)) {
+                 title = mAdvancedOptionsFlowInfo.get(AdvancedOptionsFlowInfo.PROXY_BYPASS);
+-            }  else if (mAdvancedOptionsFlowInfo.getInitialProxyInfo() != null) {
++            }  else if (mAdvancedOptionsFlowInfo.getDefaultProxyInfo() != null) {
+                 title = ProxyUtils.exclusionListAsString(
+-                        mAdvancedOptionsFlowInfo.getInitialProxyInfo().getExclusionList());
++                        mAdvancedOptionsFlowInfo.getDefaultProxyInfo().getExclusionList());
+             }
+ 
+             Context context = getActivity();
+diff --git a/Settings/src/com/android/tv/settings/connectivity/setup/ProxyHostNameState.java b/Settings/src/com/android/tv/settings/connectivity/setup/ProxyHostNameState.java
+index 8a46dd042..78498f23d 100644
+--- a/Settings/src/com/android/tv/settings/connectivity/setup/ProxyHostNameState.java
++++ b/Settings/src/com/android/tv/settings/connectivity/setup/ProxyHostNameState.java
+@@ -109,8 +109,8 @@ public class ProxyHostNameState implements State {
+             String title = getString(R.string.proxy_hostname_hint);
+             if (mAdvancedOptionsFlowInfo.containsPage(AdvancedOptionsFlowInfo.PROXY_HOSTNAME)) {
+                 title = mAdvancedOptionsFlowInfo.get(AdvancedOptionsFlowInfo.PROXY_HOSTNAME);
+-            }  else if (mAdvancedOptionsFlowInfo.getInitialProxyInfo() != null) {
+-                title = mAdvancedOptionsFlowInfo.getInitialProxyInfo().getHost();
++            }  else if (mAdvancedOptionsFlowInfo.getDefaultProxyInfo() != null) {
++                title = mAdvancedOptionsFlowInfo.getDefaultProxyInfo().getHost();
+             }
+ 
+             Context context = getActivity();
+diff --git a/Settings/src/com/android/tv/settings/connectivity/setup/ProxyPortState.java b/Settings/src/com/android/tv/settings/connectivity/setup/ProxyPortState.java
+index 1dc2b6a3b..459147d5e 100644
+--- a/Settings/src/com/android/tv/settings/connectivity/setup/ProxyPortState.java
++++ b/Settings/src/com/android/tv/settings/connectivity/setup/ProxyPortState.java
+@@ -106,8 +106,8 @@ public class ProxyPortState implements State {
+             String title = getString(R.string.proxy_port_hint);
+             if (mAdvancedOptionsFlowInfo.containsPage(AdvancedOptionsFlowInfo.PROXY_PORT)) {
+                 title = mAdvancedOptionsFlowInfo.get(AdvancedOptionsFlowInfo.PROXY_PORT);
+-            }  else if (mAdvancedOptionsFlowInfo.getInitialProxyInfo() != null) {
+-                title = Integer.toString(mAdvancedOptionsFlowInfo.getInitialProxyInfo().getPort());
++            }  else if (mAdvancedOptionsFlowInfo.getDefaultProxyInfo() != null) {
++                title = Integer.toString(mAdvancedOptionsFlowInfo.getDefaultProxyInfo().getPort());
+             }
+ 
+             Context context = getActivity();
+diff --git a/Settings/src/com/android/tv/settings/device/audio/AudioRtpSenderFragment.java b/Settings/src/com/android/tv/settings/device/audio/AudioRtpSenderFragment.java
+new file mode 100644
+index 000000000..44478d162
+--- /dev/null
++++ b/Settings/src/com/android/tv/settings/device/audio/AudioRtpSenderFragment.java
+@@ -0,0 +1,239 @@
++/*
++ * Copyright (C) 2026 The LineageOS Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License
++ */
++
++package com.android.tv.settings.device.audio;
++
++import android.os.Bundle;
++import android.os.Handler;
++import android.os.Looper;
++import android.os.SystemProperties;
++import android.text.TextUtils;
++import android.widget.Toast;
++
++import androidx.annotation.Keep;
++import androidx.leanback.preference.LeanbackPreferenceFragmentCompat;
++import androidx.preference.EditTextPreference;
++import androidx.preference.Preference;
++import androidx.preference.SwitchPreference;
++
++import com.android.tv.settings.R;
++
++import java.util.Locale;
++import java.util.regex.Pattern;
++
++/**
++ * los-tv: user control for the native audio RTP sender.
++ *
++ * The daemon owns the capture streams; this screen flips the persistent
++ * properties and shows the daemon's state/stats. Host/port changes are
++ * applied by the daemon on the fly (it restarts the UDP session).
++ */
++@Keep
++public class AudioRtpSenderFragment extends LeanbackPreferenceFragmentCompat {
++
++    private static final String PROP_ENABLED = "persist.sys.audio_rtp.enabled";
++    private static final String PROP_HOST = "persist.sys.audio_rtp.host";
++    private static final String PROP_PORT = "persist.sys.audio_rtp.port";
++    private static final String PROP_STATE = "sys.audio_rtp.state";
++    private static final String PROP_STATS = "sys.audio_rtp.stats";
++    private static final String PROP_SERVICE = "init.svc.audio-rtp-sender";
++
++    private static final String DEFAULT_HOST = "192.168.5.150";
++    private static final String DEFAULT_PORT = "5004";
++
++    private static final Pattern IPV4 = Pattern.compile(
++            "^((25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}"
++                    + "(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)$");
++
++    private SwitchPreference mEnabled;
++    private Preference mStatus;
++    private EditTextPreference mHost;
++    private EditTextPreference mPort;
++
++    private final Handler mHandler = new Handler(Looper.getMainLooper());
++    private final Runnable mPoll = new Runnable() {
++        @Override
++        public void run() {
++            updateStatus();
++            mHandler.postDelayed(this, 1000);
++        }
++    };
++
++    @Override
++    public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
++        setPreferencesFromResource(R.xml.audio_rtp_sender, rootKey);
++
++        mEnabled = findPreference("audio_rtp_enabled");
++        mStatus = findPreference("audio_rtp_status");
++        mHost = findPreference("audio_rtp_host");
++        mPort = findPreference("audio_rtp_port");
++
++        if (mEnabled != null) {
++            mEnabled.setChecked(SystemProperties.getBoolean(PROP_ENABLED, true));
++            mEnabled.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
++                @Override
++                public boolean onPreferenceChange(Preference preference, Object newValue) {
++                    final boolean enabled = (Boolean) newValue;
++                    SystemProperties.set(PROP_ENABLED, enabled ? "1" : "0");
++                    updateStatus();
++                    return true;
++                }
++            });
++        }
++
++        setupHostPort();
++        updateStatus();
++    }
++
++    private void setupHostPort() {
++        final String host = SystemProperties.get(PROP_HOST, DEFAULT_HOST);
++        final String port = SystemProperties.get(PROP_PORT, DEFAULT_PORT);
++
++        if (mHost != null) {
++            mHost.setText(host);
++            mHost.setSummary(host);
++            mHost.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
++                @Override
++                public boolean onPreferenceChange(Preference preference, Object newValue) {
++                    final String value = newValue == null ? "" : newValue.toString().trim();
++                    if (!IPV4.matcher(value).matches()) {
++                        Toast.makeText(getContext(), R.string.audio_rtp_sender_invalid_host,
++                                Toast.LENGTH_SHORT).show();
++                        return false;
++                    }
++                    SystemProperties.set(PROP_HOST, value);
++                    preference.setSummary(value);
++                    return true;
++                }
++            });
++        }
++
++        if (mPort != null) {
++            mPort.setText(port);
++            mPort.setSummary(port);
++            mPort.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
++                @Override
++                public boolean onPreferenceChange(Preference preference, Object newValue) {
++                    final String value = newValue == null ? "" : newValue.toString().trim();
++                    int parsed;
++                    try {
++                        parsed = Integer.parseInt(value);
++                    } catch (NumberFormatException e) {
++                        parsed = -1;
++                    }
++                    if (parsed < 1 || parsed > 65535) {
++                        Toast.makeText(getContext(), R.string.audio_rtp_sender_invalid_port,
++                                Toast.LENGTH_SHORT).show();
++                        return false;
++                    }
++                    final String normalized = String.valueOf(parsed);
++                    SystemProperties.set(PROP_PORT, normalized);
++                    preference.setSummary(normalized);
++                    return true;
++                }
++            });
++        }
++    }
++
++    @Override
++    public void onResume() {
++        super.onResume();
++        mHandler.post(mPoll);
++    }
++
++    @Override
++    public void onPause() {
++        mHandler.removeCallbacks(mPoll);
++        super.onPause();
++    }
++
++    private void updateStatus() {
++        if (mStatus == null) {
++            return;
++        }
++
++        final boolean enabled = mEnabled != null && mEnabled.isChecked();
++        final String service = SystemProperties.get(PROP_SERVICE, "");
++        final String state = SystemProperties.get(PROP_STATE, "");
++        final String stats = SystemProperties.get(PROP_STATS, "");
++
++        final String pps = statValue(stats, "pps");
++        final String kbps = statValue(stats, "kbps");
++        final String errors = statValue(stats, "err");
++
++        final String text;
++        if (!"running".equals(service)) {
++            text = "Сервис не запущен ("
++                    + (TextUtils.isEmpty(service) ? "нет" : service) + ")";
++        } else if (!enabled) {
++            text = "Выключено";
++        } else if ("on".equals(state)) {
++            final StringBuilder sb = new StringBuilder("Передача идёт");
++            if (!TextUtils.isEmpty(pps)) {
++                sb.append(" · ").append(pps).append(" пакетов/с");
++            }
++            final String speed = formatSpeed(kbps);
++            if (!TextUtils.isEmpty(speed)) {
++                sb.append(" · ").append(speed);
++            }
++            if (!TextUtils.isEmpty(errors) && !"0".equals(errors)) {
++                sb.append(" · ошибок: ").append(errors);
++            }
++            text = sb.toString();
++        } else if ("starting".equals(state)) {
++            text = "Запуск…";
++        } else if ("error".equals(state)) {
++            text = "Ошибка запуска (см. logcat)";
++        } else if (TextUtils.isEmpty(state)) {
++            text = "Состояние неизвестно";
++        } else {
++            text = "Состояние: " + state;
++        }
++
++        mStatus.setSummary(text);
++    }
++
++    private static String statValue(String stats, String suffix) {
++        if (TextUtils.isEmpty(stats)) {
++            return "";
++        }
++        for (String token : stats.split("\\s+")) {
++            if (suffix.equals("err")) {
++                if (token.startsWith("err=")) {
++                    return token.substring(4);
++                }
++            } else if (token.endsWith(suffix)) {
++                return token.substring(0, token.length() - suffix.length());
++            }
++        }
++        return "";
++    }
++
++    private static String formatSpeed(String kbps) {
++        if (TextUtils.isEmpty(kbps)) {
++            return "";
++        }
++        try {
++            final double value = Double.parseDouble(kbps);
++            if (value >= 1000.0) {
++                return String.format(Locale.getDefault(), "%.2f Мбит/с", value / 1000.0);
++            }
++            return String.format(Locale.getDefault(), "%.0f кбит/с", value);
++        } catch (NumberFormatException e) {
++            return "";
++        }
++    }
++}
+diff --git a/Settings/src/com/android/tv/settings/device/display/daydream/DaydreamFragment.java b/Settings/src/com/android/tv/settings/device/display/daydream/DaydreamFragment.java
+index e4f3493ff..8c437026a 100644
+--- a/Settings/src/com/android/tv/settings/device/display/daydream/DaydreamFragment.java
++++ b/Settings/src/com/android/tv/settings/device/display/daydream/DaydreamFragment.java
+@@ -94,6 +94,7 @@ public class DaydreamFragment extends SettingsPreferenceFragment
+     public void onResume() {
+         super.onResume();
+         refreshFromBackend();
++        ensureDreamActivationForTv();
+ 
+         // listen for package changes
+         IntentFilter filter = new IntentFilter();
+@@ -151,6 +152,18 @@ public class DaydreamFragment extends SettingsPreferenceFragment
+         updateAmbientSettings();
+     }
+ 
++    /**
++     * los-tv: if a screensaver is enabled, make sure the framework will activate
++     * it when the device goes to sleep. Existing installs may have
++     * SCREENSAVER_ACTIVATE_ON_SLEEP=0, which only allows dreaming on a dock.
++     */
++    private void ensureDreamActivationForTv() {
++        if (mBackend.isEnabled() && mBackend.getActiveDream() != null
++                && !mBackend.isActivatedOnSleep()) {
++            mBackend.setActivatedOnSleep(true);
++        }
++    }
++
+     private void refreshActiveDreamPref() {
+         if (mActiveDreamPref == null) {
+             return;
+@@ -212,6 +225,9 @@ public class DaydreamFragment extends SettingsPreferenceFragment
+             if (!mBackend.isEnabled()) {
+                 mBackend.setEnabled(true);
+             }
++            // los-tv: TVs have no dock. Without this the framework only dreams
++            // when docked, so the screensaver never starts after the timeout.
++            mBackend.setActivatedOnSleep(true);
+             if (!Objects.equals(mBackend.getActiveDream(), dreamInfo.componentName)) {
+                 mBackend.setActiveDream(dreamInfo.componentName);
+             }
+diff --git a/Settings/src/com/android/tv/settings/device/displaysound/DisplaySoundFragment.kt b/Settings/src/com/android/tv/settings/device/displaysound/DisplaySoundFragment.kt
+index c51f48f8a..a963c4199 100644
+--- a/Settings/src/com/android/tv/settings/device/displaysound/DisplaySoundFragment.kt
++++ b/Settings/src/com/android/tv/settings/device/displaysound/DisplaySoundFragment.kt
+@@ -95,10 +95,14 @@ class DisplaySoundFragment : SettingsPreferenceFragment(), DisplayManager.Displa
+ 
+     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?,
+         savedInstanceState: Bundle?): View {
+-        maybeConfigurePreferences()
+         return checkNotNull(super.onCreateView(inflater, container, savedInstanceState))
+     }
+ 
++    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
++        super.onViewCreated(view, savedInstanceState)
++        maybeConfigurePreferences()
++    }
++
+     override fun onSlice(slice: Slice?) {
+         mSliceShard = null
+         if (slice == null) {
+diff --git a/Settings/src/com/android/tv/settings/device/displaysound/ResolutionSelectionFragment.java b/Settings/src/com/android/tv/settings/device/displaysound/ResolutionSelectionFragment.java
+index fcc0cdf9f..1c5472f28 100644
+--- a/Settings/src/com/android/tv/settings/device/displaysound/ResolutionSelectionFragment.java
++++ b/Settings/src/com/android/tv/settings/device/displaysound/ResolutionSelectionFragment.java
+@@ -149,6 +149,19 @@ public class ResolutionSelectionFragment extends PreferenceControllerFragment {
+ 
+         Display display = mDisplayManager.getDisplay(Display.DEFAULT_DISPLAY);
+         mAutoMode = display.getSystemPreferredDisplayMode();
++        if (mAutoMode == null) {
++            // los-tv: some devices (HWC without a system-preferred mode) return null here.
++            // Without a fallback the "Auto" entry below NPEs on mAutoMode.
++            Log.w(TAG, "No system preferred display mode; falling back to current mode");
++            mAutoMode = display.getMode();
++        }
++        if (mAutoMode == null && mModes.length > 0) {
++            mAutoMode = mModes[0];
++        }
++        if (mAutoMode == null) {
++            Log.w(TAG, "No display modes reported; skipping resolution list");
++            return;
++        }
+         final String summary = getResources().getString(R.string.resolution_display_mode,
+                 ResolutionSelectionUtils.getResolutionString(
+                         mAutoMode.getPhysicalWidth(), mAutoMode.getPhysicalHeight()),
+diff --git a/Settings/src/com/android/tv/settings/deviceadmin/DeviceAdminAdd.java b/Settings/src/com/android/tv/settings/deviceadmin/DeviceAdminAdd.java
+index 7fd966f8d..6685c0d42 100644
+--- a/Settings/src/com/android/tv/settings/deviceadmin/DeviceAdminAdd.java
++++ b/Settings/src/com/android/tv/settings/deviceadmin/DeviceAdminAdd.java
+@@ -18,7 +18,6 @@ package com.android.tv.settings.deviceadmin;
+ 
+ import android.app.Activity;
+ import android.app.ActivityManager;
+-import android.app.AppOpsManager;
+ import android.app.Dialog;
+ import android.app.admin.DeviceAdminInfo;
+ import android.app.admin.DeviceAdminReceiver;
+@@ -35,10 +34,8 @@ import android.content.pm.PackageManager.NameNotFoundException;
+ import android.content.pm.ResolveInfo;
+ import android.content.pm.UserInfo;
+ import android.content.res.Resources;
+-import android.os.Binder;
+ import android.os.Bundle;
+ import android.os.Handler;
+-import android.os.IBinder;
+ import android.os.RemoteCallback;
+ import android.os.RemoteException;
+ import android.os.UserHandle;
+@@ -81,10 +78,7 @@ public class DeviceAdminAdd extends FragmentActivity {
+     public static final String EXTRA_CALLED_FROM_SUPPORT_DIALOG =
+             "android.app.extra.CALLED_FROM_SUPPORT_DIALOG";
+ 
+-    private final IBinder mToken = new Binder();
+-
+     DevicePolicyManager mDPM;
+-    AppOpsManager mAppOps;
+     DeviceAdminInfo mDeviceAdmin;
+ 
+     boolean mRefreshing;
+@@ -115,7 +109,7 @@ public class DeviceAdminAdd extends FragmentActivity {
+         super.onCreate(icicle);
+ 
+         mDPM = getSystemService(DevicePolicyManager.class);
+-        mAppOps = getSystemService(AppOpsManager.class);
++        getWindow().setHideOverlayWindows(true);
+         PackageManager packageManager = getPackageManager();
+ 
+         if ((getIntent().getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0) {
+@@ -328,9 +322,6 @@ public class DeviceAdminAdd extends FragmentActivity {
+         if (!mAddingProfileOwner) {
+             updateInterface();
+         }
+-        // As long as we are running, don't let anyone overlay stuff on top of the screen.
+-        mAppOps.setUserRestriction(AppOpsManager.OP_SYSTEM_ALERT_WINDOW, true, mToken);
+-        mAppOps.setUserRestriction(AppOpsManager.OP_TOAST_WINDOW, true, mToken);
+     }
+ 
+     @Override
+@@ -338,8 +329,6 @@ public class DeviceAdminAdd extends FragmentActivity {
+         super.onPause();
+         // This just greys out the button. The actual listener is attached to R.id.restricted_action
+         mActionButton.setEnabled(false);
+-        mAppOps.setUserRestriction(AppOpsManager.OP_SYSTEM_ALERT_WINDOW, false, mToken);
+-        mAppOps.setUserRestriction(AppOpsManager.OP_TOAST_WINDOW, false, mToken);
+         try {
+             ActivityManager.getService().resumeAppSwitches();
+         } catch (RemoteException e) {
+@@ -457,7 +446,7 @@ public class DeviceAdminAdd extends FragmentActivity {
+         mAdminName.setText(mDeviceAdmin.loadLabel(getPackageManager()));
+         try {
+             mAdminDescription.setText(
+-                    mDeviceAdmin.loadDescription(getPackageManager()));
++                    mDeviceAdmin.loadDescriptionSafe(getPackageManager()));
+             mAdminDescription.setVisibility(View.VISIBLE);
+         } catch (Resources.NotFoundException e) {
+             mAdminDescription.setVisibility(View.GONE);
+diff --git a/Settings/src/com/android/tv/settings/deviceadmin/DeviceAdminListItem.java b/Settings/src/com/android/tv/settings/deviceadmin/DeviceAdminListItem.java
+index f1acf5dda..df5ace602 100644
+--- a/Settings/src/com/android/tv/settings/deviceadmin/DeviceAdminListItem.java
++++ b/Settings/src/com/android/tv/settings/deviceadmin/DeviceAdminListItem.java
+@@ -52,7 +52,7 @@ public class DeviceAdminListItem implements Comparable<DeviceAdminListItem> {
+         final PackageManager pm = context.getPackageManager();
+         mName = mInfo.loadLabel(pm);
+         try {
+-            mDescription = mInfo.loadDescription(pm);
++            mDescription = mInfo.loadDescriptionSafe(pm);
+         } catch (Resources.NotFoundException exception) {
+             Log.w(TAG, "Setting description to null because can't find resource: " + mKey);
+         }

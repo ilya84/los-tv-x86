@@ -1,0 +1,122 @@
+From a39282790bf9b2aa7669135a3d9c33730f2eba2b Mon Sep 17 00:00:00 2001
+From: ilya84 <kacnep.0000@gmail.com>
+Date: Sun, 13 Dec 2026 09:48:18 +1000
+Subject: [PATCH] TvSettings: show all devices, auto-pair only input class
+
+---
+ .../accessories/AddAccessoryActivity.java     | 66 +++++++------------
+ 1 file changed, 22 insertions(+), 44 deletions(-)
+
+diff --git a/Settings/src/com/android/tv/settings/accessories/AddAccessoryActivity.java b/Settings/src/com/android/tv/settings/accessories/AddAccessoryActivity.java
+index 3a10a9d64..a8ecef71f 100644
+--- a/Settings/src/com/android/tv/settings/accessories/AddAccessoryActivity.java
++++ b/Settings/src/com/android/tv/settings/accessories/AddAccessoryActivity.java
+@@ -121,7 +121,8 @@ public class AddAccessoryActivity extends FragmentActivity
+     private boolean mHwKeyDown;
+     private boolean mHwKeyDidSelect;
+     private boolean mNoInputMode;
+-    private boolean mNoInputFallback;
++    private boolean mAutoPairCountdownActive;
++    private String mAutoPairAddress;
+ 
+     // Internal message handler
+     private final MessageHandler mMsgHandler = new MessageHandler();
+@@ -421,18 +422,6 @@ public class AddAccessoryActivity extends FragmentActivity
+         mPreferenceFragment.updateList(mPreferenceFragment.getPreferenceScreen(),
+                 mBluetoothDevices, mCurrentTargetAddress, mCurrentTargetStatus, mCancelledAddress);
+ 
+-        if (mNoInputMode && !mNoInputFallback) {
+-            if (mBluetoothDevices.size() == 1 && prevNumDevices == 0
+-                    && isAutoPairCandidate(mBluetoothDevices.get(0))) {
+-                // first known TV remote added, start counter for autopair
+-                mMsgHandler.sendEmptyMessageDelayed(MSG_START_AUTOPAIR_COUNTDOWN,
+-                        TIME_TO_START_AUTOPAIR_COUNT);
+-            } else {
+-                // More than one device, or a device that is not a TV remote:
+-                // never auto-pair it; let the user select it explicitly.
+-                cancelPairingCountdown();
+-            }
+-        }
+ 
+         final boolean prevEmpty = (prevNumDevices == 0);
+         if (prevEmpty != mBluetoothDevices.isEmpty()) {
+@@ -480,6 +469,8 @@ public class AddAccessoryActivity extends FragmentActivity
+         // Cancel countdown
+         mMsgHandler.removeMessages(MSG_AUTOPAIR_TICK);
+         mMsgHandler.removeMessages(MSG_START_AUTOPAIR_COUNTDOWN);
++        mAutoPairCountdownActive = false;
++        mAutoPairAddress = null;
+     }
+ 
+     private void setTimeout(int timeout) {
+@@ -494,25 +485,9 @@ public class AddAccessoryActivity extends FragmentActivity
+     }
+ 
+     protected void startAutoPairing() {
+-        if (mBluetoothDevices.size() > 0) {
+-            onActionClicked(mBluetoothDevices.get(0).getAddress());
+-        }
+-    }
+-
+-    /** Do not silently pair a neighbour's TV/speaker: only known TV remotes auto-pair. */
+-    private boolean isAutoPairCandidate(BluetoothDevice device) {
+-        if (device == null || device.getBluetoothClass() == null) {
+-            return false;
+-        }
+-        if (device.getBluetoothClass().getMajorDeviceClass() != 0x001f00) {
+-            return false;
+-        }
+-        String name = device.getName();
+-        if (name == null) {
+-            return false;
++        if (mAutoPairAddress != null) {
++            onActionClicked(mAutoPairAddress);
+         }
+-        name = name.toLowerCase(java.util.Locale.ROOT);
+-        return name.contains("mi") || name.contains("rc") || name.contains("remote");
+     }
+ 
+     private void btDeviceClicked(String clickedAddress) {
+@@ -650,26 +625,29 @@ public class AddAccessoryActivity extends FragmentActivity
+                 +
+                 " time to next event: " + time);
+ 
++        // Show every discovered device; only input-class devices may auto-pair.
+         mBluetoothDevices.clear();
+-        mNoInputFallback = false;
++        mBluetoothDevices.addAll(mBluetoothPairer.getAvailableDevices());
+         if (mNoInputMode) {
+-            java.util.List<BluetoothDevice> inputDevices = new java.util.ArrayList<>();
+-            for (BluetoothDevice device : mBluetoothPairer.getAvailableDevices()) {
++            int inputCount = 0;
++            String inputAddress = null;
++            for (BluetoothDevice device : mBluetoothDevices) {
+                 if (mInputDeviceCriteria.isInputDevice(device)) {
+-                    inputDevices.add(device);
++                    inputCount++;
++                    inputAddress = device.getAddress();
+                 }
+             }
+-            if (!inputDevices.isEmpty()) {
+-                mBluetoothDevices.addAll(inputDevices);
++            if (inputCount == 1 && status == BluetoothDevicePairer.STATUS_SCANNING
++                    && !mPairingBluetooth) {
++                if (!mAutoPairCountdownActive) {
++                    mAutoPairCountdownActive = true;
++                    mAutoPairAddress = inputAddress;
++                    mMsgHandler.sendEmptyMessageDelayed(MSG_START_AUTOPAIR_COUNTDOWN,
++                            TIME_TO_START_AUTOPAIR_COUNT);
++                }
+             } else {
+-                // No input device has identified itself yet (many BLE remotes advertise
+-                // an empty CoD).  Show everything rather than an empty wizard; the
+-                // auto-pair countdown stays disabled in this fallback.
+-                mBluetoothDevices.addAll(mBluetoothPairer.getAvailableDevices());
+-                mNoInputFallback = true;
++                cancelPairingCountdown();
+             }
+-        } else {
+-            mBluetoothDevices.addAll(mBluetoothPairer.getAvailableDevices());
+         }
+         announceNewDevicesForA11y();
+ 

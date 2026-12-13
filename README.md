@@ -140,3 +140,7 @@ core — Apache-2.0. Сторонние APK (F-Droid, microG, Jellyfin, VLC) н�
 ## Быстрый старт
 
 См. [BUILD.md](BUILD.md) и [CHANGELOG.md](CHANGELOG.md).
+
+## Release 1 (2026-12-13)
+
+ISO `20261213` и OTA `1797122843` опубликованы. Подробности — [RELEASE-R1.md](RELEASE-R1.md).

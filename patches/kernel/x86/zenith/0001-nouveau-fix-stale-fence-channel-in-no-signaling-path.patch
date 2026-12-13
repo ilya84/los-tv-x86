@@ -1,0 +1,40 @@
+From 70f00bd54f04c0c94bbcf8253309c0294ed488c5 Mon Sep 17 00:00:00 2001
+From: ilya84 <kacnep.0000@gmail.com>
+Date: Thu, 10 Dec 2026 14:58:10 +1000
+Subject: [PATCH] nouveau: fix stale fence channel in no-signaling path
+
+nouveau_fence_no_signaling() removed an already-signaled fence from the
+pending list without clearing fence->channel, leaving a stale pointer to a
+torn-down channel.  A later nouveau_fence_sync() then dereferenced
+prev->cli->drm and crashed with CR2=0x40.
+
+Clear fence->channel there (like nouveau_fence_signal() does) and add the
+upstream defensive prev->cli check in nouveau_fence_sync().
+
+References: LKML 2026-09-28 (Clear fence channel in no-signaling path),
+LKML 2026-10 (Fix NULL pointer dereference when prev->cli == NULL).
+---
+ drivers/gpu/drm/nouveau/nouveau_fence.c | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/drm/nouveau/nouveau_fence.c b/drivers/gpu/drm/nouveau/nouveau_fence.c
+index 7acf241c4daf..195923ccbc73 100644
+--- a/drivers/gpu/drm/nouveau/nouveau_fence.c
++++ b/drivers/gpu/drm/nouveau/nouveau_fence.c
+@@ -373,7 +373,7 @@ nouveau_fence_sync(struct nouveau_bo *nvbo, struct nouveau_channel *chan,
+ 
+ 				rcu_read_lock();
+ 				prev = rcu_dereference(f->channel);
+-				local = prev && prev->cli->drm == chan->cli->drm;
++				local = prev && prev->cli && prev->cli->drm == chan->cli->drm;
+ 				if (local && (prev == chan ||
+ 					      fctx->sync(f, prev, chan) == 0))
+ 					must_wait = false;
+@@ -487,6 +487,7 @@ static bool nouveau_fence_no_signaling(struct dma_fence *f)
+ 	 */
+ 	if (nouveau_fence_is_signaled(f)) {
+ 		list_del(&fence->head);
++		rcu_assign_pointer(fence->channel, NULL);
+ 
+ 		dma_fence_put(&fence->base);
+ 		return false;

@@ -652,3 +652,9 @@ Updater patch `4662599`, system/sepolicy patch `5e09bcbf5`.
 
 Публичные проекты из `github.com/los-tv-x86` (alsa-utils, intel/audio,
 hcitools и т.п.) используются как read-only зависимости с атрибуцией.
+
+## 2026-12-13 — Release 1
+
+- ISO `lineage-23.2-20261213-UNOFFICIAL-x86_64_tv.iso` sha256 `eb85e139…`.
+- OTA `lineage_x86_64_tv-ota-full-1797122843.zip` sha256 `90517845…`.
+- Security 2026-12-01; kernel 6.18.67; setup-wizard BT auto-pair; timezone fallback.

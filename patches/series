@@ -58,3 +58,7 @@ frameworks/native	patches/frameworks/native/0001-renderengine-handle-YV12-hardwa
 frameworks/base	patches/frameworks/base/0002-los-tv-reboot-to-recovery-title.patch
 device/generic/firmware	patches/device/generic/firmware/0001-firmware-drop-ARM64-qcom-blobs-from-the-x86_64-image.patch
 device/generic/firmware	patches/device/generic/firmware/0002-firmware-clean-stale-symlinks.patch
+device/generic/x86_64_tv	patches/device/generic/x86_64_tv/0010-x86_64_tv-release1-fixes-timezone-fallback-HDMI-unmu.patch
+packages/apps/TvSettings	patches/packages/apps/TvSettings/0010-TvSettings-show-all-devices-auto-pair-only-input-cla.patch
+bootable/aaropa	patches/bootable/aaropa/0010-initrd-kernel-modules-for-6.18.67.patch
+frameworks/base	patches/frameworks/base/0010-los-tv-TV-framework-notification-extender-Home-key-r.patch
