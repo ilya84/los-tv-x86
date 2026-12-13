@@ -658,3 +658,8 @@ hcitools и т.п.) используются как read-only зависимос
 - ISO `lineage-23.2-20261213-UNOFFICIAL-x86_64_tv.iso` sha256 `eb85e139…`.
 - OTA `lineage_x86_64_tv-ota-full-1797122843.zip` sha256 `90517845…`.
 - Security 2026-12-01; kernel 6.18.67; setup-wizard BT auto-pair; timezone fallback.
+
+## 2026-12-13 — Release 1 (timezone/partition follow-up)
+
+- ISO `20261213` sha256 `30a220b2…`; OTA `1797137757` sha256 `0798ada0…`.
+- GeoIP timezone fallback also with add-on; kernel slots 64 MiB migration for old installs.
