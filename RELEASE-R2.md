@@ -30,6 +30,7 @@
   тестовыми образами (91 ГБ) было причиной bootloop — очищено.
 - intel: RTP-only 200 pps / 1600 kbps / rms=20 / err=0, звук PASS; timezone
   Asia/Vladivostok PASS; recovery обновлён.
-- e3000n: timezone PASS, HDMI connected; recovery обновлён.
+- e3000n: timezone PASS, HDMI connected; recovery обновлён; addon установлен,
+  Play/YouTube стоят; физический Line Out/наушники — PASS (подтверждено 2026-12-18).
 - USB-аудио — не проверялось (DAC позже). RTP+physical одновременно —
   не реализовано; intel остаётся RTP-only.

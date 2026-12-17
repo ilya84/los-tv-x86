@@ -70,7 +70,7 @@ permissive. Установка: TV Settings → Система → Обновл�
 | Стенд | Железо | Роль | Состояние |
 |---|---|---|---|
 | `intel` | ASRock H81M-E, Haswell | тестовый, постоянная эксплуатация | `_a`/`_b` build `1797501246`, `intel-generic`, PCH; RTP-only PASS, timezone PASS |
-| `e3000n` | Gigabyte E3000N, AMD Kabini | тестовый | `_b` build `1797501246`, addon установлен, Play/YouTube; timezone PASS |
+| `e3000n` | Gigabyte E3000N, AMD Kabini | тестовый | `_b` build `1797501246`, addon установлен, Play/YouTube; timezone PASS; физический Line Out/наушники PASS (2026-12-18) |
 | `1155` | Gigabyte H61M-DS2H, NVIDIA nouveau | тестовый | `_a` build `1797501246`; физический Line Out/наушники + hotplug PASS, HDMI PASS; addon/YouTube/Play Store |
 | `X751MJ` | ASUS X751MJ, Bay Trail | тестовый | в приёмку Release 2 не входил; последняя проверка — до audio |
 | `S1156` | ECS H55H-M, i3-540 Ironlake | тестовый | в приёмку Release 2 не входил; последняя проверка — до audio |
@@ -97,7 +97,8 @@ GRUB (UEFI и BIOS), разделы `esp`, `cdrom` (boot + data), `system_a/b`,
 
 ## Статус и ограничения
 
-- Release 2 проверен на intel/e3000n/1155. **USB-аудио** (DAC) пока не
+- Release 2 проверен на intel/e3000n/1155. Аналоговый звук подтверждён на 1155
+  и e3000n. **USB-аудио** (DAC) пока не
   проверялось — тест отложен пользователем.
 - **RTP + physical одновременно** не реализованы; на intel RTP-only.
 - **Addon**: payload-архив нужен для системных компонентов; Play Store и
