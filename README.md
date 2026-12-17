@@ -141,6 +141,12 @@ core — Apache-2.0. Сторонние APK (F-Droid, microG, Jellyfin, VLC) н�
 
 См. [BUILD.md](BUILD.md) и [CHANGELOG.md](CHANGELOG.md).
 
+## Release 2 (2026-12-17)
+
+ISO `20261217` и OTA `1797504296` опубликованы: звук по аналогу/HDMI,
+приоритеты USB→аналог→HDMI, timezone-фикс, обновлённый recovery.
+Подробности — [RELEASE-R2.md](RELEASE-R2.md).
+
 ## Release 1 (2026-12-13)
 
 ISO `20261213` и OTA `1797122843` опубликованы. Подробности — [RELEASE-R1.md](RELEASE-R1.md).

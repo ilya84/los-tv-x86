@@ -6,6 +6,19 @@
 
 Формат: дата — этап — что сделано.
 
+## 2026-12-17 — Release 2: analog line-out/HDMI audio, timezone, recovery
+
+- HDA PCH analog: `los-tv-jack` + `LosTvAudioJack`; priority
+  USB > analog > HDMI > BT; h2w line-out → Wired Headphones;
+  `AUDIO_DEVICE_OUT_LINE` больше не конфликтует с HDMI-портом.
+- Primary HAL читает `/system/etc/mixer_paths.xml`; Master Volume/Switch.
+- HDA guard (sysfs): не терять PCH/ALC887 на reboot.
+- Timezone fallback не перетирает валидный пояс.
+- Recovery image с актуальными модулями; OTA/ISO 20261217, OTA 1797504296;
+  sha256 ISO `f709d4a0…`, OTA `d1e40fba…`.
+- Приёмка: 1155 физический Line Out/hotplug PASS (после очистки /data от
+  91 ГБ тестовых образов), intel RTP-only PASS, timezone PASS; USB не проверялся.
+
 ## 2026-12-02 — RC2: собственный installer, hardware coverage, YV12
 
 - **Собственный installer/live-rootfs** (`installer/live-rootfs`):
