@@ -11,9 +11,10 @@ Android TV 16 build for x86_64 boxes with GRUB, A/B slots, an ISO installer,
 full OTA updates, hardware video and analog/HDMI/RTP audio. The proprietary
 add-on (Widevine, NDK translation, Play Store/YouTube) is installed separately.
 
-**Release 2 (2026-12-17):** аналоговый звук PCH (Line Out/headphones) с
-автоматическим jack-детектом и приоритетом USB → аналог → HDMI, исправления
-HDMI/line-out, timezone-fallback, обновлённый recovery. Release 1 — 2026-12-13.
+**Release 3 (2026-12-18):** WMS/InputDispatcher focus, Enforcing hal_audio без
+permissive, самовосстанавливающиеся HDMI ELD-свойства и jack-детект, OTA с
+addon за одну перезагрузку (Updater и `ota-update`), исправления HDMI/аналога
+на 1155. Release 2 — 2026-12-17, Release 1 — 2026-12-13.
 
 ## Что умеет
 
@@ -48,16 +49,19 @@ HDMI/line-out, timezone-fallback, обновлённый recovery. Release 1 —
 
 ## Обновления
 
-Release 2 (2026-12-17):
+Release 3 (2026-12-18):
 
-- ISO: <https://atv.kacnep.ru/iso/lineage-23.2-20261217-UNOFFICIAL-x86_64_tv.iso>
-  — 2 854 119 424 Б, sha256
-  `f709d4a0f234dd0928db35a020eddd0f61faddcb853aa6290c124707666c121d`
-- OTA: <https://atv.kacnep.ru/ota/lineage_x86_64_tv-ota-full-1797504296.zip>
-  — 1 765 701 807 Б, sha256
-  `d1e40fba06fbdad20e8299d6f990ba914d224106be4990075fd94aa937d91302`
+- ISO: <https://atv.kacnep.ru/iso/lineage-23.2-20261218-UNOFFICIAL-x86_64_tv.iso>
+  — 2 854 164 480 Б, sha256
+  `6a7f581ea93fc29084162f5bec2477602716469e2a9947429d2517ea32826fb2`
+- OTA: <https://atv.kacnep.ru/ota/lineage_x86_64_tv-ota-full-1797592519.zip>
+  — 1 765 692 307 Б, sha256
+  `38698472b099a290bd3f8649ece5b93d0023c3ac34527e41006f95e053ab4c18`
 - JSON для Updater: <https://atv.kacnep.ru/x86_64_tv.json>,
-  `datetime=1797504296`
+  `datetime=1797592519`
+
+Release 2 (2026-12-17) остаётся на сервере как fallback: ISO `20261217`,
+OTA `1797504296`.
 
 Security patch — `2026-12-01`; `system.img` — 6,0 ГБ (5 999 996 928 Б).
 Recovery-слоты (`recovery_a/b`) — это **padded `ramdisk-recovery.img`**, а не
@@ -69,9 +73,9 @@ permissive. Установка: TV Settings → Система → Обновл�
 
 | Стенд | Железо | Роль | Состояние |
 |---|---|---|---|
-| `intel` | ASRock H81M-E, Haswell | тестовый, постоянная эксплуатация | `_a`/`_b` build `1797501246`, `intel-generic`, PCH; RTP-only PASS, timezone PASS |
-| `e3000n` | Gigabyte E3000N, AMD Kabini | тестовый | `_b` build `1797501246`, addon установлен, Play/YouTube; timezone PASS; физический Line Out/наушники PASS (2026-12-18) |
-| `1155` | Gigabyte H61M-DS2H, NVIDIA nouveau | тестовый | `_a` build `1797501246`; физический Line Out/наушники + hotplug PASS, HDMI PASS; addon/YouTube/Play Store |
+| `intel` | ASRock H81M-E, Haswell | тестовый, постоянная эксплуатация | `_b` build `1797584629`, `intel-generic`, PCH; RTP-only state ON (`200pps 1601kbps`), WMS PASS, timezone PASS |
+| `e3000n` | Gigabyte E3000N, AMD Kabini | тестовый | `_b` build `1797584629`, addon/Play/YouTube; WMS PASS; физический Line Out/наушники PASS (ранее), timezone PASS |
+| `1155` | Gigabyte H61M-DS2H, NVIDIA nouveau | тестовый | `_b` build `1797592519` (Updater OTA, одна перезагрузка); HDMI + аналог/hotplug PASS; addon/YouTube/Play Store |
 | `X751MJ` | ASUS X751MJ, Bay Trail | тестовый | в приёмку Release 2 не входил; последняя проверка — до audio |
 | `S1156` | ECS H55H-M, i3-540 Ironlake | тестовый | в приёмку Release 2 не входил; последняя проверка — до audio |
 
@@ -89,38 +93,43 @@ GRUB (UEFI и BIOS), разделы `esp`, `cdrom` (boot + data), `system_a/b`,
 
 | Что | Где |
 |---|---|
-| Дерево устройства | `ilya84/android_device_generic_x86_64_tv`, ветка/тег `los-tv-x86-23.2-r4` |
+| Дерево устройства | `ilya84/android_device_generic_x86_64_tv`, ветка/тег `los-tv-x86-23.2-r5` |
 | Initrd/установщик | `ilya84/bootable_aaropa`, ветка/тег `los-tv-x86-23.2-r3` |
 | Манифест | `ilya84/lineage_bass_android`, ветка/тег `los-tv-x86-23.2-r3` |
-| Helper/доки | `ilya84/los-tv-x86`, `main`, тег `los-tv-x86-23.2-r4` |
+| Helper/доки | `ilya84/los-tv-x86`, `main`, тег `los-tv-x86-23.2-r5` |
 | Оверлей Calamares | `installer/` (legacy) + `installer/live-rootfs/` |
 
 ## Статус и ограничения
 
-- Release 2 проверен на intel/e3000n/1155. Аналоговый звук подтверждён на 1155
-  и e3000n. **USB-аудио** (DAC) пока не
-  проверялось — тест отложен пользователем.
+- Release 3 проверен на intel/e3000n/1155. HDMI + аналог/hotplug подтверждены
+  на 1155; WMS focus и `hal_audio_default` Enforcing проверены на всех трёх.
+  **USB-аудио** (DAC) пока не проверялось — тест отложен пользователем.
 - **RTP + physical одновременно** не реализованы; на intel RTP-only.
 - **Addon**: payload-архив нужен для системных компонентов; Play Store и
   YouTube TV — отдельные APK. Установка через recovery добавляет системные
   библиотеки, но не APK: их нужно положить в `/sdcard/los-tv-proprietary`.
-- **OTA с addon** пока проходит через recovery (лишняя итерация
-  система→recovery→система); автоматизация Updater/addon и единая входная
-  точка `ota-update <URL>` — в очереди техдолга (`tasks/2026-12-17-tech-debt-backlog.md`).
+- **OTA с addon**: Updater и host-CLI `ota-update <URL>` ставят addon до
+  первого ребута (маркер `addon-pending`), один пользовательский ребут.
+  Проверено на 1155 через Updater 2026-12-18.
 - Recovery-слоты — `ramdisk-recovery.img`, не `recovery.img`; путать нельзя
   (kernel panic).
 - Перед ручными манипуляциями проверять `df -h /data`: переполнение `/data`
   ломает загрузку и addon-автоустановку.
-- WMS↔InputDispatcher: остаётся workaround через `display-fixups.sh`
-  (`wm size ±1`); полноценный фикс — в работе.
+- WMS↔InputDispatcher: фикс в `Transition.finishTransition`;
+  `display-fixups` workaround больше не срабатывает на проверенных стендах.
 - Long-running YouTube TV на ARM-трансляторе исчерпывает 4-МиБ code pool
   за ~28–55 ч; обход — периодический restart.
 - Delta OTA для addon-систем не поддерживается (addon меняет `/system`);
   публикуется full OTA.
 - Play Store/YouTube/ChromeOS/google_apis APK **не публикуются**: их
   пользователь кладёт сам (ссылки в приложении/`LINKS.txt`).
-- Чистая установка ISO `20261217` запланирована на ближайшие дни; инсталлер
-  и слоты в Release 2 не менялись.
+- Чистая установка ISO `20261218` не проверялась; инсталлер и слоты не
+  менялись с Release 2. AMD DMUB/PSR review — отложено до 7.x.
+
+## Release 3 (2026-12-18)
+
+ISO `20261218` и OTA `1797592519` опубликованы. Подробности —
+[RELEASE-R3.md](RELEASE-R3.md).
 
 ## Release 2 (2026-12-17)
 

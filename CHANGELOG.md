@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-18 — Release 3: WMS focus, Enforcing hal_audio, HDMI/jack, OTA за один ребут
+
+- WMS/InputDispatcher: `Transition.finishTransition` обновляет input windows;
+  первый key после boot/OTA без ANR, `display-fixups` workaround не нужен.
+- `hal_audio_default` больше не permissive; audio-свойства переведены на
+  `vendor.audio.*`; e3000n/1155/intel под Enforcing.
+- HDMI ELD: постоянный `los-tv-hdmi-props` сервис, исправлен выбор PCM
+  (`ls -d`) и `vendor.audio.hdmi.*`; jack-скрипт исправлен (только
+  `: values=...`), 1155 HDMI/аналог hotplug PASS.
+- OTA с addon за одну перезагрузку: `AddonRebootHelper` + root-маркер +
+  GRUB autoinstaller; host-CLI `scripts/ota-update <URL>`; Updater-путь
+  проверен на 1155 (build `1797592519`, addon=1).
+- ISO `20261218` sha256 `6a7f581e…`; OTA `1797592519` sha256 `38698472…`.
+- Release 2 остаётся fallback; Release 1/старые OTA удалены с сервера.
+
 История изменений проекта LOS-TV x86 относительно LineageOS 23.2 / x86-android
 (BassOS/aaropa). Внутренний журнал решений — `STATE.md` в рабочем репозитории;
 здесь — сводка по этапам и ссылки на коммиты.
