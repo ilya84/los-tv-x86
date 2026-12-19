@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-19 — Release 4: RTP + физический вывод, X751 WiFi D3cold
+
+- RTP+physical одновременно: media apps на remote submix (RTP-захват не меняется),
+  `audio-rtp-sender` играет захваченный PCM локально (usage MEDIA, stream MUSIC,
+  маркер `AUDIO_FLAG_HW_HOTWORD`, отдельный поток, media-громкость, local gain
+  +6 dB); Engine/AudioPolicyManager/ProductStrategyMap исключают remote/duplicate
+  и маршрутизируют локальный трек на physical.
+- intel: RTP+наушники PASS, hotplug PASS, громкость с пульта меняет оба;
+  1155: RTP+HDMI PASS (задержка локального HDMI 5–15 мс); e3000n: RTP PASS,
+  локальный HDMI-звук не слышен (открытый нюанс; HDMI-эталон 1155).
+- X751MJ: kernel DMI quirk `de9fa36b9a2b` (BCM4313 D3cold), kernel `6.18.67-zenith+ #5`;
+  association `kacnep_wifi` `.101` при Ethernet off.
+- ISO `20261219` sha256 `338f59df…` (build `1797639748`); OTA `1797656474`
+  sha256 `4a2991ce…`; JSON datetime `1797656474`; Release 3 fallback.
+- Updater X751: OTA `1797656474`. device tag `los-tv-x86-23.2-r6` @ `442de6a`;
+  helper tag `los-tv-x86-23.2-r6`.
+
 ## 2026-12-18 — Release 3: WMS focus, Enforcing hal_audio, HDMI/jack, OTA за один ребут
 
 - WMS/InputDispatcher: `Transition.finishTransition` обновляет input windows;

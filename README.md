@@ -11,10 +11,10 @@ Android TV 16 build for x86_64 boxes with GRUB, A/B slots, an ISO installer,
 full OTA updates, hardware video and analog/HDMI/RTP audio. The proprietary
 add-on (Widevine, NDK translation, Play Store/YouTube) is installed separately.
 
-**Release 3 (2026-12-18):** WMS/InputDispatcher focus, Enforcing hal_audio без
-permissive, самовосстанавливающиеся HDMI ELD-свойства и jack-детект, OTA с
-addon за одну перезагрузку (Updater и `ota-update`), исправления HDMI/аналога
-на 1155. Release 2 — 2026-12-17, Release 1 — 2026-12-13.
+**Release 4 (2026-12-19):** RTP + физический вывод одновременно (наушники/
+HDMI), media-громкость и hotplug; X751MJ WiFi BCM4313 D3cold fix; OTA
+`1797656474`, ISO `20261219`. Release 3 — 2026-12-18, Release 2 — 2026-12-17,
+Release 1 — 2026-12-13.
 
 ## Что умеет
 
